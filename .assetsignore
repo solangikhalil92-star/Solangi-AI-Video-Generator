@@ -1,0 +1,7 @@
+src/**
+wrangler.toml
+.git/**
+.github/**
+README.md
+CNAME
+.assetsignore
