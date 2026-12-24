@@ -58,7 +58,7 @@ async function generate(request, env) {
   const details = [
     input.style ? `Visual style: ${String(input.style).slice(0, 120)}.` : "",
     input.cameraMotion ? `Camera movement: ${String(input.cameraMotion).slice(0, 120)}.` : "",
-    input.audio === true || input.audio === "on" ? "Include suitable synchronized audio where supported." : "Do not add audio."
+    String(input.audio || "").toLowerCase().includes("no audio") ? "Do not add audio." : input.audio && input.audio !== "Auto" ? `Include ${String(input.audio).slice(0, 80)} where supported.` : "Include suitable synchronized audio where supported."
   ].filter(Boolean).join(" ");
   const finalPrompt = details ? `${prompt}\n\n${details}` : prompt;
 
