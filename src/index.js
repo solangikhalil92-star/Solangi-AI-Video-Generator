@@ -106,7 +106,7 @@ async function assistPrompt(request, env) {
   const ratio = String(input.aspectRatio || "16:9").slice(0, 10);
   const camera = String(input.cameraMotion || "Auto").slice(0, 80);
   try {
-    const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+    const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", {
       messages: [
         { role: "system", content: "You are a professional text-to-video prompt writer. Rewrite the user's idea as one detailed, production-ready video prompt in English. Include subject, action, setting, lighting, composition, camera movement, visual style and mood. Keep it concise, coherent, safe, and under 180 words. Do not add headings, markdown, explanations, or claims that a video has been rendered." },
         { role: "user", content: `Idea: ${prompt}\nVisual style: ${style}\nAspect ratio: ${ratio}\nCamera: ${camera}\nReturn only the improved video prompt.` }
@@ -116,7 +116,7 @@ async function assistPrompt(request, env) {
     });
     const text = typeof result === "string" ? result : (result.response || result.result || "");
     if (!text || !String(text).trim()) return json({ error: "Cloudflare AI returned an empty response. Please try again." }, 502);
-    return json({ prompt: String(text).trim(), provider: "Cloudflare Workers AI", model: "@cf/meta/llama-3.1-8b-instruct" });
+    return json({ prompt: String(text).trim(), provider: "Cloudflare Workers AI", model: "@cf/meta/llama-3.1-8b-instruct-fast" });
   } catch (error) {
     return json({ error: error.message || "Cloudflare free AI prompt helper failed." }, 502);
   }
