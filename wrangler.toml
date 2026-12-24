@@ -2,7 +2,7 @@ name = "solangi-ai-video-generator"
 main = "src/index.js"
 compatibility_date = "2026-12-24"
 
-[assets]
+[ai]\nbinding = "AI"\n\n[assets]
 directory = "."
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
