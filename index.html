@@ -17,7 +17,7 @@
 <section class="section wrap" id="faq"><div class="head"><div class="tag">HELP & ANSWERS</div><h2>Frequently asked questions</h2></div><div class="faq"><details><summary>Is AI video generation active now?</summary><p>This page is a prompt and settings interface. Real AI rendering requires a connected video model or API. The service should report its actual status.</p></details><details><summary>Can I make vertical videos?</summary><p>The interface includes 9:16 portrait, 16:9 landscape, 1:1 square and 4:3 formats. The connected provider must support the selected format.</p></details><details><summary>How do I write a good prompt?</summary><p>Include the subject, action, setting, lighting, visual style, camera movement and mood. Keep instructions clear and consistent.</p></details><details><summary>Is it free?</summary><p>Cost and usage limits depend on the connected AI video service. This frontend does not promise free rendering credits.</p></details><details><summary>Are prompts saved?</summary><p>This page does not currently create a prompt history or account database. Any future data storage must be described in the site's privacy notice.</p></details></div><p class="notice">AI output can vary by provider. Review generated content before publishing. Avoid entering sensitive personal or confidential information into prompts.</p></section></main>
 <footer class="footer"><div class="wrap foot"><div><b style="color:#e9eaff">✦ Solangi AI Video Generator</b><br>Make your next idea visual.</div><nav class="footlinks"><a href="#studio">Studio</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://genaividhere.blogspot.com/" target="_blank" rel="noopener">Blogger project</a></nav><div>© <span id="year"></span> Solangi AI</div></div></footer>
 <script>
-const API_BASE="";
+const API_BASE="https://solangi-ai-video-generator.solangikhalil92.workers.dev";
 const form=document.getElementById("form"),promptEl=document.getElementById("prompt"),statusEl=document.getElementById("status"),resultEl=document.getElementById("result"),generateBtn=form.querySelector("button[type=submit]");
 document.getElementById("year").textContent=new Date().getFullYear();
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -48,8 +48,19 @@ form.addEventListener("submit",async e=>{
   statusEl.textContent="Connecting to video service…";
   resultEl.innerHTML="<div><div class='icon'>◌</div><b>Request in progress</b><span>Sending your prompt to the video service.</span></div>";
   try{
-    const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-    const data=await res.json().catch(()=>({}));
+    let res,data;
+    const retryDelays=[30000,60000];
+    for(let attempt=0;attempt<3;attempt++){
+      res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      data=await res.json().catch(()=>({}));
+      const errorText=String(data.error||data.message||"");
+      const queueFull=/queue\s+is\s+full|queue\s+full|try\s+again\s+later/i.test(errorText);
+      if(res.ok||!queueFull||attempt===2)break;
+      const waitSeconds=retryDelays[attempt]/1000;
+      statusEl.textContent="Video queue is busy. Automatic retry "+(attempt+2)+"/3 in "+waitSeconds+" seconds…";
+      resultEl.innerHTML="<div><div class='icon'>◌</div><b>Waiting for video service</b><span>Queue is full. Retrying automatically; please keep this page open.</span></div>";
+      await sleep(retryDelays[attempt]);
+    }
     if(!res.ok)throw Error(data.error||data.message||"Video backend is not connected yet.");
     const directUrl=data.videoUrl||data.video_url||data.url;
     if(directUrl){showVideo(directUrl);statusEl.textContent="Your video is ready.";}
