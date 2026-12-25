@@ -227,12 +227,7 @@ async function magicHourVoiceStatus(request,env){
     return json({status,audioUrl:first?.url||first?.file_url||data.audio_url||null,downloads,project_id:id,error:data.error?.message||data.error||null,credits_charged:data.credits_charged??null});
   }catch(error){return json({error:error.message||"Could not retrieve Magic Hour audio status."},502);}
 }
-async function magicHourAccount(env){
-  try{
-    const data=await magicHourApi(env,"/v1/account");
-    return json({configured:true,credits:data.credits??null,plan:data.plan||data.subscription?.plan||null,provider:"Magic Hour"});
-  }catch(error){return json({configured:Boolean(env.MAGIC_HOUR_API_KEY),error:error.message||"Magic Hour account check failed."},502);}
-}
+
 
 export default {async fetch(request,env){
   const url=new URL(request.url);
@@ -247,7 +242,6 @@ export default {async fetch(request,env){
   if(url.pathname==="/api/voice/status"&&request.method==="GET")return magicHourVoiceStatus(request,env);
   if(url.pathname==="/api/generate"&&request.method==="POST")return magicHourGenerate(request,env);
   if(url.pathname==="/api/status"&&request.method==="GET")return magicHourStatus(request,env);
-  if(url.pathname==="/api/magichour/account"&&request.method==="GET")return magicHourAccount(env);
   
   if(url.pathname.startsWith("/api/"))return json({error:"API route not found."},404);
   return env.ASSETS.fetch(request);
