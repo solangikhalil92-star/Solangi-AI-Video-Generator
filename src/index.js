@@ -11,11 +11,11 @@ function numberInRange(value,fallback,min,max){
   const n=Number(value);return Number.isFinite(n)?Math.min(max,Math.max(min,Math.round(n))):fallback;
 }
 function resolutionFor(ratio, quality){
+  // LTX-2.3 Fast accepts only its documented landscape/portrait sizes; square and other ratios safely map to landscape.
   const portrait=ratio==="9:16"||ratio==="3:4";
-  const square=ratio==="1:1";
-  if(quality==="Ultra")return portrait?"2160x3840":square?"2560x2560":"3840x2160";
-  if(quality==="High")return portrait?"1080x1920":square?"1440x1440":"1920x1080";
-  return portrait?"720x1280":square?"1280x1280":"1280x720";
+  if(quality==="Ultra")return portrait?"2160x3840":"3840x2160";
+  if(quality==="High")return portrait?"1080x1920":"1920x1080";
+  return portrait?"720x1280":"1280x720";
 }
 async function generate(request,env){
   if(!env.AI||typeof env.AI.run!=="function")return json({error:"Cloudflare Workers AI binding is not configured."},503);
@@ -23,7 +23,9 @@ async function generate(request,env){
   const prompt=String(input.prompt||"").trim();
   if(!prompt)return json({error:"Please enter a video prompt."},400);
   if(prompt.length>3000)return json({error:"Prompt must be 3000 characters or fewer."},400);
-  const seconds=numberInRange(input.duration,5,3,20);
+  const requestedSeconds=numberInRange(input.duration,6,3,20);
+  // Model-safe duration values; UI options such as 4 or 5 seconds are rounded up to 6.
+  const seconds=[6,8,10,12,14,16,18,20].reduce((best,n)=>Math.abs(n-requestedSeconds)<Math.abs(best-requestedSeconds)?n:best,6);
   const ratio=["16:9","9:16","1:1","4:3","3:4"].includes(input.aspectRatio)?input.aspectRatio:"16:9";
   const image=typeof input.image==="string"?input.image.trim():"";
   const imageMode=input.mode==="image"&&Boolean(image);
