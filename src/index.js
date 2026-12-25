@@ -4,7 +4,7 @@ function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: {
     "content-type":"application/json; charset=utf-8","cache-control":"no-store",
     "access-control-allow-origin":"*","access-control-allow-methods":"GET, POST, OPTIONS",
-    "access-control-allow-headers":"Content-Type"
+    "access-control-allow-headers":"Content-Type, X-Drive-Upload-Code"
   }});
 }
 function numberInRange(value,fallback,min,max){
@@ -140,14 +140,49 @@ async function uploadVideoToDrive(videoUrl,env){
   if(!upload.ok)return {saved:false,reason:"Google Drive upload failed: "+String(file.error?.message||upload.status)};
   return {saved:true,fileId:file.id,name:file.name,webViewLink:file.webViewLink||null};
 }
-export default {async fetch(request,env){
+
+async function uploadTutorialVideo(request,env){
+  if(!env.DRIVE_TOKENS||!env.GOOGLE_CLIENT_ID||!env.GOOGLE_CLIENT_SECRET||!env.DRIVE_CONNECT_CODE)return json({error:"Google Drive upload is not configured."},503);
+  if(request.headers.get("X-Drive-Upload-Code")!==env.DRIVE_CONNECT_CODE)return json({error:"Incorrect upload code."},401);
+  const refresh=await env.DRIVE_TOKENS.get("google_refresh_token");
+  if(!refresh)return json({error:"Google Drive is not connected."},409);
+  const form=await request.formData();
+  const file=form.get("video");
+  if(!file||typeof file.arrayBuffer!=="function")return json({error:"Choose an MP4 or WebM video first."},400);
+  if(!["video/mp4","video/webm"].includes(file.type))return json({error:"Only MP4 and WebM videos are supported."},415);
+  if(file.size>80*1024*1024)return json({error:"Video must be 80 MB or smaller."},413);
+  const tokenRes=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,refresh_token:refresh,grant_type:"refresh_token"})});
+  const token=await tokenRes.json();
+  if(!tokenRes.ok)return json({error:"Google Drive token refresh failed: "+String(token.error||"unknown error")},502);
+  const boundary="tutorial_"+crypto.randomUUID().replace(/-/g,"");
+  const name=String(file.name||"tutorial-video").replace(/[^a-zA-Z0-9._ -]/g,"").slice(0,100)||"tutorial-video";
+  const metadata={name,mimeType:file.type};
+  const prefix=new TextEncoder().encode("--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(metadata)+"\r\n--"+boundary+"\r\nContent-Type: "+file.type+"\r\n\r\n");
+  const bytes=await file.arrayBuffer(),suffix=new TextEncoder().encode("\r\n--"+boundary+"--");
+  const body=new Uint8Array(prefix.byteLength+bytes.byteLength+suffix.byteLength);body.set(prefix);body.set(new Uint8Array(bytes),prefix.byteLength);body.set(suffix,prefix.byteLength+bytes.byteLength);
+  const up=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name",{method:"POST",headers:{Authorization:"Bearer "+token.access_token,"Content-Type":"multipart/related; boundary="+boundary},body});
+  const data=await up.json();
+  if(!up.ok)return json({error:"Drive upload failed: "+String(data.error?.message||up.status)},502);
+  const perm=await fetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(data.id)+"/permissions",{method:"POST",headers:{Authorization:"Bearer "+token.access_token,"Content-Type":"application/json"},body:JSON.stringify({role:"reader",type:"anyone"})});
+  if(!perm.ok){const p=await perm.json().catch(()=>({}));return json({error:"Video uploaded, but public viewing permission failed: "+String(p.error?.message||perm.status),uploaded:true},502);}
+  await env.DRIVE_TOKENS.put("tutorial_video_id",data.id);
+  await env.DRIVE_TOKENS.put("tutorial_video_name",data.name||name);
+  return json({saved:true,name:data.name||name,embedUrl:"https://drive.google.com/file/d/"+data.id+"/preview"});
+}
+async function tutorialVideo(env){
+  const id=await env.DRIVE_TOKENS?.get("tutorial_video_id");
+  if(!id)return json({available:false});
+  const name=await env.DRIVE_TOKENS.get("tutorial_video_name");
+  return json({available:true,name:name||"Tutorial video",embedUrl:"https://drive.google.com/file/d/"+id+"/preview"});
+}
+\nexport default {async fetch(request,env){
   const url=new URL(request.url);
   if(request.method==="OPTIONS"&&url.pathname.startsWith("/api/"))return new Response(null,{status:204,headers:{
     "access-control-allow-origin":"*","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":"Content-Type","access-control-max-age":"86400"
   }});
   if(url.pathname==="/api/google/connect"&&request.method==="GET")return googleConnect(request,env);
   if(url.pathname==="/api/google/callback"&&request.method==="GET")return googleCallback(request,env);
-  if(url.pathname==="/api/google/status"&&request.method==="GET")return driveStatus(env);
+  if(url.pathname==="/api/google/status"&&request.method==="GET")return driveStatus(env);\n  if(url.pathname==="/api/tutorial/upload"&&request.method==="POST")return uploadTutorialVideo(request,env);\n  if(url.pathname==="/api/tutorial/video"&&request.method==="GET")return tutorialVideo(env);
   if(url.pathname==="/api/assist"&&request.method==="POST")return assistPrompt(request,env);
   if(url.pathname==="/api/generate"&&request.method==="POST")return generate(request,env);
   if(url.pathname==="/api/status"&&request.method==="GET")return json({error:"This model returns video directly; status polling is not used."},410);
