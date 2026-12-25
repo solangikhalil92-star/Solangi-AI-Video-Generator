@@ -176,14 +176,17 @@ async function tutorialVideo(env){
   const name=await env.DRIVE_TOKENS.get("tutorial_video_name");
   return json({available:true,name:name||"Tutorial video",embedUrl:"https://drive.google.com/file/d/"+id+"/preview"});
 }
-\nexport default {async fetch(request,env){
+
+export default {async fetch(request,env){
   const url=new URL(request.url);
   if(request.method==="OPTIONS"&&url.pathname.startsWith("/api/"))return new Response(null,{status:204,headers:{
     "access-control-allow-origin":"*","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":"Content-Type","access-control-max-age":"86400"
   }});
   if(url.pathname==="/api/google/connect"&&request.method==="GET")return googleConnect(request,env);
   if(url.pathname==="/api/google/callback"&&request.method==="GET")return googleCallback(request,env);
-  if(url.pathname==="/api/google/status"&&request.method==="GET")return driveStatus(env);\n  if(url.pathname==="/api/tutorial/upload"&&request.method==="POST")return uploadTutorialVideo(request,env);\n  if(url.pathname==="/api/tutorial/video"&&request.method==="GET")return tutorialVideo(env);
+  if(url.pathname==="/api/google/status"&&request.method==="GET")return driveStatus(env);
+  if(url.pathname==="/api/tutorial/upload"&&request.method==="POST")return uploadTutorialVideo(request,env);
+  if(url.pathname==="/api/tutorial/video"&&request.method==="GET")return tutorialVideo(env);
   if(url.pathname==="/api/assist"&&request.method==="POST")return assistPrompt(request,env);
   if(url.pathname==="/api/voice"&&request.method==="POST")return generateVoice(request,env);
   if(url.pathname==="/api/generate"&&request.method==="POST")return generate(request,env);
