@@ -200,6 +200,33 @@ async function magicHourStatus(request,env){
     return json({status,videoUrl,video_url:videoUrl,downloads,project_id:id,error:data.error?.message||data.error||null,credits_charged:data.credits_charged??null});
   }catch(error){return json({error:error.message||"Could not retrieve Magic Hour project status."},502);}
 }
+
+async function magicHourVoice(request,env){
+  let input;try{input=await request.json();}catch{return json({error:"Invalid JSON."},400);}
+  const text=String(input.text||"").trim();
+  if(!text||text.length>700)return json({error:"Narration text is required (maximum 700 characters)."},400);
+  const voiceMap={Kore:"cv-0001",Aoede:"cv-0003",Charon:"cv-0002",Fenrir:"cv-0002"};
+  const language=String(input.language||"English").toLowerCase();
+  const voice=voiceMap[String(input.voice||"Kore")]||"cv-0001";
+  try{
+    const created=await magicHourApi(env,"/v1/ai-voice-generator","POST",{
+      name:"Solangi AI Video narration",
+      style:{prompt:"Speak naturally and clearly in "+language+": "+text,voice_name:voice,language}
+    });
+    return json({status:created.status||"queued",audio_id:created.id,project_id:created.id,credits_charged:created.credits_charged??null,provider:"Magic Hour"},202);
+  }catch(error){return json({error:error.message||"Magic Hour voice generation failed."},502);}
+}
+async function magicHourVoiceStatus(request,env){
+  const url=new URL(request.url),id=String(url.searchParams.get("audio_id")||"").trim();
+  if(!id||id.length>200)return json({error:"A valid audio project ID is required."},400);
+  try{
+    const data=await magicHourApi(env,"/v1/audio-projects/"+encodeURIComponent(id));
+    const status=String(data.status||"processing").toLowerCase();
+    const downloads=Array.isArray(data.downloads)?data.downloads:[];
+    const first=downloads.find(x=>x?.url)||downloads.find(x=>x?.file_url);
+    return json({status,audioUrl:first?.url||first?.file_url||data.audio_url||null,downloads,project_id:id,error:data.error?.message||data.error||null,credits_charged:data.credits_charged??null});
+  }catch(error){return json({error:error.message||"Could not retrieve Magic Hour audio status."},502);}
+}
 async function magicHourAccount(env){
   try{
     const data=await magicHourApi(env,"/v1/account");
@@ -216,7 +243,8 @@ export default {async fetch(request,env){
   if(url.pathname==="/api/google/callback"&&request.method==="GET")return googleCallback(request,env);
   if(url.pathname==="/api/google/status"&&request.method==="GET")return driveStatus(env);
   if(url.pathname==="/api/assist"&&request.method==="POST")return assistPrompt(request,env);
-  if(url.pathname==="/api/voice"&&request.method==="POST")return generateVoice(request,env);
+  if(url.pathname==="/api/voice"&&request.method==="POST")return magicHourVoice(request,env);
+  if(url.pathname==="/api/voice/status"&&request.method==="GET")return magicHourVoiceStatus(request,env);
   if(url.pathname==="/api/generate"&&request.method==="POST")return magicHourGenerate(request,env);
   if(url.pathname==="/api/status"&&request.method==="GET")return magicHourStatus(request,env);
   if(url.pathname==="/api/magichour/account"&&request.method==="GET")return magicHourAccount(env);
