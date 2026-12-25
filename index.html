@@ -57,6 +57,7 @@ async function checkStatus(videoId){
 }
 form.addEventListener("submit",async e=>{
   e.preventDefault();
+  return; // Paid remote generation disabled; local renderer handles submission below.
   const prompt=promptEl.value.trim();
   if(!prompt){statusEl.textContent="Please enter a prompt first.";promptEl.focus();return;}
   const payload={prompt,style:document.getElementById("style").value,aspectRatio:document.getElementById("ratio").value,duration:Number(document.getElementById("duration").value),quality:document.getElementById("quality").value,cameraMotion:document.getElementById("camera").value,audio:document.getElementById("audio").value,mode:startImageData?"image":"text",image:startImageData};
@@ -120,7 +121,7 @@ form.addEventListener("submit",async e=>{
     resultEl.replaceChildren();
     const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;
     const ctx=canvas.getContext("2d");
-    const imageData=window.startImageDataForLocalRender||null;
+    const imageData=typeof startImageData!=="undefined"?startImageData:null;
     let image=null;
     try{
       if(imageData){image=new Image();image.src=imageData;await image.decode();}
