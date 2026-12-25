@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://solangi-ai-video-generator.solangikhalil92.workers.dev/sitemap.xml
