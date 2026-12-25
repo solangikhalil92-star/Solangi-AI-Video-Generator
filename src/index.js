@@ -49,8 +49,9 @@ async function generate(request,env){
     if(id)return json({video_id:String(id),status:state||"processing",model:VIDEO_MODEL,message:"Video generation started."},202);
     return json({error:"Cloudflare Workers AI returned an unexpected response. Check Worker logs for model output.",details:result},502);
   }catch(error){
-    const message=error?.message||"Cloudflare video generation failed.";
-    return json({error:message,model:VIDEO_MODEL,tip:"Workers AI has a daily free allocation; requests can fail when the model quota or account allowance is exhausted."},502);
+    const message=error?.message||String(error)||"Cloudflare video generation failed.";
+    // Return provider diagnostics to the app so 7003 can be diagnosed instead of hiding the rejected input detail.
+    return json({error:message,errorName:error?.name||"Error",errorCause:error?.cause?String(error.cause):null,model:VIDEO_MODEL,requestUsed:{duration:seconds,resolution,fps,generate_audio:String(input.audio||"Auto")!=="No audio"},tip:"If this is 7003, check the full provider error in the response; it often identifies the invalid input field."},502);
   }
 }
 async function assistPrompt(request,env){
