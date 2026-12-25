@@ -60,6 +60,7 @@ async function generate(request,env){
     return json({error:message,errorName:error?.name||"Error",errorCause:error?.cause?String(error.cause):null,model:VIDEO_MODEL,requestUsed:{duration:seconds,resolution,fps,generate_audio:String(input.audio||"Auto")!=="No audio"},tip:"If this is 7003, check the full provider error in the response; it often identifies the invalid input field."},502);
   }
 }
+async function generateVoice(request,env){if(!env.GEMINI_API_KEY)return json({error:"Gemini API key missing."},503);let x;try{x=await request.json()}catch{return json({error:"Invalid JSON."},400)}const text=String(x.text||"").trim(),voice=String(x.voice||"Kore"),language=String(x.language||"English");if(!text||text.length>700)return json({error:"Narration text required (max 700 chars)."},400);if(!["Kore","Aoede","Charon","Fenrir"].includes(voice))return json({error:"Invalid voice."},400);const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-tts:generateContent?key="+encodeURIComponent(env.GEMINI_API_KEY),{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:"Speak in "+language+" naturally and clearly: "+text}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}})});const d=await r.json();if(!r.ok)return json({error:d.error?.message||"Gemini TTS error"},502);const p=d.candidates?.[0]?.content?.parts?.find(z=>z.inlineData?.data);if(!p)return json({error:"No audio returned."},502);return json({audio:p.inlineData.data,mimeType:p.inlineData.mimeType||"audio/L16;rate=24000",voice,language});}
 async function assistPrompt(request,env){
   if(!env.AI||typeof env.AI.run!=="function")return json({error:"Cloudflare Workers AI binding is not configured."},503);
   let input;try{input=await request.json();}catch{return json({error:"Request body must be valid JSON."},400);}
@@ -184,6 +185,7 @@ async function tutorialVideo(env){
   if(url.pathname==="/api/google/callback"&&request.method==="GET")return googleCallback(request,env);
   if(url.pathname==="/api/google/status"&&request.method==="GET")return driveStatus(env);\n  if(url.pathname==="/api/tutorial/upload"&&request.method==="POST")return uploadTutorialVideo(request,env);\n  if(url.pathname==="/api/tutorial/video"&&request.method==="GET")return tutorialVideo(env);
   if(url.pathname==="/api/assist"&&request.method==="POST")return assistPrompt(request,env);
+  if(url.pathname==="/api/voice"&&request.method==="POST")return generateVoice(request,env);
   if(url.pathname==="/api/generate"&&request.method==="POST")return generate(request,env);
   if(url.pathname==="/api/status"&&request.method==="GET")return json({error:"This model returns video directly; status polling is not used."},410);
   if(url.pathname.startsWith("/api/"))return json({error:"API route not found."},404);
