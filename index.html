@@ -326,13 +326,29 @@ form.addEventListener("submit",async e=>{
  const title=document.getElementById("embeddedToolTitle");
  const message=document.getElementById("embeddedToolMessage");
  const fallback=document.getElementById("toolFallback");
+ const shell=document.getElementById("embeddedToolShell");
+ let loadTimer=null, activeUrl="";
+ frame.addEventListener("load",()=>{
+   if(!activeUrl || frame.src==="about:blank") return;
+   clearTimeout(loadTimer);
+   message.textContent="The embedded page responded. If its content is blank or shows a browser security message, this website blocks embedding; use Open separately.";
+ });
  tiles.forEach(tile=>tile.addEventListener("click",()=>{
    const url=tile.dataset.tool, name=tile.dataset.name;
+   clearTimeout(loadTimer);
+   activeUrl=url;
    tiles.forEach(item=>item.setAttribute("aria-pressed",String(item===tile)));
    title.textContent=name;
-   message.textContent="Loading "+name+" inside this workspace. If blocked by the provider, use Open separately.";
-   fallback.href=url; frame.title=name+" embedded in Solangi AI Video Generator"; frame.src=url;
-   document.getElementById("embeddedToolShell").scrollIntoView({behavior:"smooth",block:"start"});
+   message.textContent="Connecting to "+name+"…";
+   fallback.href=url;
+   fallback.textContent="Open separately ↗";
+   frame.title=name+" embedded in Solangi AI Video Generator";
+   frame.src="about:blank";
+   frame.src=url;
+   shell.scrollIntoView({behavior:"smooth",block:"start"});
+   loadTimer=setTimeout(()=>{
+     message.textContent="This tool has not confirmed that it can display inside this page. Its owner may block iframe embedding. Use Open separately, or provide an authorized API/embed option to integrate it directly.";
+   },10000);
  }));
 })();
 </script>
