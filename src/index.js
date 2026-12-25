@@ -55,7 +55,7 @@ async function generate(request, env) {
   const seconds = numberInRange(input.duration, 5, 4, 12);
   const allowedRatios = new Set(["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]);
   const aspectRatio = allowedRatios.has(input.aspectRatio) ? input.aspectRatio : "16:9";
-  const details = [
+  const imageData = typeof input.image === "string" ? input.image.trim() : "";\n  const imageMode = input.mode === "image" && Boolean(imageData);\n  if (imageMode && (!/^data:image\\/(png|jpeg|webp);base64,/i.test(imageData) || imageData.length > 11 * 1024 * 1024)) {\n    return json({ error: "Starting image must be a PNG, JPEG or WebP data image under 8 MB." }, 400);\n  }\n\n  const details = [
     input.style ? `Visual style: ${String(input.style).slice(0, 120)}.` : "",
     input.cameraMotion ? `Camera movement: ${String(input.cameraMotion).slice(0, 120)}.` : "",
     String(input.audio || "").toLowerCase().includes("no audio") ? "Do not add audio." : input.audio && input.audio !== "Auto" ? `Include ${String(input.audio).slice(0, 80)} where supported.` : "Include suitable synchronized audio where supported."
