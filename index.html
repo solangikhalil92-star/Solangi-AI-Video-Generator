@@ -239,18 +239,35 @@ form.addEventListener("submit",async e=>{
     let image=null;
     try{
       if(imageData){image=new Image();image.src=imageData;await image.decode();}
+      let voiceAudio=null,voiceUrl=null,audioStream=null;
+      if(document.getElementById("voiceEnabled").checked){
+        const narration=document.getElementById("voiceText").value.trim()||prompt;
+        statusEl.textContent="Generating AI voice narration with Gemini…";
+        const voiceRes=await fetch("https://solangi-ai-video-generator.solangikhalil92.workers.dev/api/voice",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:narration,language:document.getElementById("voiceLanguage").value,voice:document.getElementById("voiceType").value})});
+        const voiceData=await voiceRes.json().catch(()=>({}));
+        if(!voiceRes.ok)throw new Error(voiceData.error||"Gemini voice generation failed.");
+        const bytes=Uint8Array.from(atob(voiceData.audio),c=>c.charCodeAt(0));
+        voiceUrl=URL.createObjectURL(new Blob([bytes],{type:"audio/wav"}));
+        voiceAudio=new Audio(voiceUrl);voiceAudio.preload="auto";
+        await new Promise((resolve,reject)=>{voiceAudio.onloadedmetadata=resolve;voiceAudio.onerror=()=>reject(new Error("Generated voice audio could not be loaded."));});
+        if(!voiceAudio.captureStream)throw new Error("This Chrome/Edge version cannot capture audio for video export. Update your browser.");
+        audioStream=voiceAudio.captureStream();
+      }
       const stream=canvas.captureStream(30);
+      if(audioStream)audioStream.getAudioTracks().forEach(track=>stream.addTrack(track));
       const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(t=>MediaRecorder.isTypeSupported(t))||"";
       const recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
       const chunks=[];
       recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
       const finished=new Promise((resolve,reject)=>{recorder.onstop=()=>resolve();recorder.onerror=()=>reject(new Error("Browser video recording failed."));});
-      const duration=Math.max(4,Math.min(12,Number(document.getElementById("duration").value)||6));
+      const selectedDuration=Math.max(4,Math.min(12,Number(document.getElementById("duration").value)||6));
+      const duration=voiceAudio?Math.max(selectedDuration,Math.min(30,voiceAudio.duration||selectedDuration)):selectedDuration;
       const style=document.getElementById("style").value;
       const words=prompt.match(/.{1,58}(?:\s|$)/g)||[prompt];
       const lines=words.slice(0,5).map(s=>s.trim()).filter(Boolean);
       const start=performance.now();
       recorder.start(250);
+      if(voiceAudio){try{await voiceAudio.play();statusEl.textContent="Rendering video with AI narration and synchronized audio…";}catch(e){throw new Error("Browser blocked voice playback. Click Generate again and allow audio playback.");}}
       function frame(now){
         const t=Math.min(1,(now-start)/(duration*1000));
         const w=canvas.width,h=canvas.height;
@@ -289,13 +306,14 @@ form.addEventListener("submit",async e=>{
       statusEl.textContent="Rendering video in your browser…";
       await finished;
       stream.getTracks().forEach(track=>track.stop());
+      if(voiceAudio)voiceAudio.pause();if(voiceUrl)URL.revokeObjectURL(voiceUrl);
       const blob=new Blob(chunks,{type:recorder.mimeType||"video/webm"});
       if(!blob.size)throw new Error("The browser produced an empty video.");
       const url=URL.createObjectURL(blob);
       const video=document.createElement("video");video.controls=true;video.playsInline=true;video.src=url;video.style.width="100%";video.style.borderRadius="12px";
       const download=document.createElement("a");download.href=url;download.download="solangi-video-"+Date.now()+".webm";download.textContent="Download video (.webm)";download.className="primary";download.style.display="inline-block";download.style.marginTop="12px";download.style.padding="10px 15px";
       resultEl.append(video,download);
-      statusEl.textContent="Video ready. Download it, then upload it to your connected Google Drive.";
+      statusEl.textContent="Video ready"+(document.getElementById("voiceEnabled").checked?" with AI voice audio":"")+" . Download it, then upload it to your connected Google Drive.";
     }catch(err){statusEl.textContent=err.message||"Local video rendering failed.";}
     finally{generateBtn.disabled=false;generateBtn.textContent="Generate video ✦";}
   });
