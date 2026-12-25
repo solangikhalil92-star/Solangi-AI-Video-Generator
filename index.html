@@ -102,7 +102,7 @@
 @media(max-width:900px){.tools-hub{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.tools-hub{grid-template-columns:1fr}.tool-tile{min-height:160px}}
 
-</style>
+.tool-select{font:inherit;text-align:left;color:inherit;cursor:pointer;width:100%;display:block}.tool-select:hover,.tool-select:focus-visible{border-color:#8b7cff;transform:translateY(-3px);outline:none}.tool-select .tool-open{display:inline-block}.embedded-tool-shell{margin-top:22px;padding:18px;border:1px solid #414a68;border-radius:20px;background:linear-gradient(145deg,#151b2b,#0b101b);box-shadow:0 22px 65px #0006}.embedded-tool-head{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:5px 4px 16px}.embedded-tool-head h3{font-size:23px;margin:9px 0 4px}.embedded-tool-head p{font-size:13px;color:var(--muted);margin:0}.embedded-tool-shell iframe{display:block;width:100%;height:78vh;min-height:560px;border:1px solid #39435d;border-radius:13px;background:#fff}.tool-select[aria-pressed=true]{border-color:#8b7cff;background:linear-gradient(145deg,#242044,#141a2b);box-shadow:0 0 0 2px #8b5cf633}@media(max-width:600px){.embedded-tool-head{align-items:flex-start;flex-direction:column}.embedded-tool-shell{padding:11px}.embedded-tool-shell iframe{height:72vh;min-height:480px}}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Solangi AI Video Generator","applicationCategory":"MultimediaApplication","operatingSystem":"Web","description":"A creator-focused text-to-video prompt studio and interface for AI video generation.","url":"https://genaividhere.blogspot.com/","author":{"@type":"Person","name":"Khalil Ahmed Solangi"}}</script>
 </head><body>
 <header class="topbar"><div class="wrap nav"><a class="brand" href="#home"><span class="mark">✦</span>Solangi <span style="color:#a99aff">AI Video</span></a><nav class="links"><a href="#studio">Studio</a><a href="#toolbox">Tools Hub</a><a href="#examples">Examples</a><a href="#tutorial">Tutorial</a><a href="#features">Features</a><a href="#faq">FAQ</a></nav><a class="cta" href="#studio">Open Studio ↗</a></div></header>
@@ -111,18 +111,22 @@
 
 
 <section class="section wrap" id="toolbox">
-  <div class="head"><div class="tag">CONNECTED CREATOR ECOSYSTEM</div><h2>Your Creator Tools Hub</h2><p>Open your connected promotion, SEO, link, automation and media utility websites from one workspace.</p></div>
-  <div class="tools-hub">
-    <article class="tool-tile"><div class="tool-icon">↗</div><h3>Auto Promoter</h3><p>Open your external promotion tools website.</p><a class="tool-open" href="https://auto-promoter.blogspot.com/" target="_blank" rel="noopener noreferrer">Open Auto Promoter ↗</a></article>
-    <article class="tool-tile"><div class="tool-icon">⌁</div><h3>LinkPulse AI</h3><p>Open your external link tools website.</p><a class="tool-open" href="https://linkpulseai.blogspot.com/" target="_blank" rel="noopener noreferrer">Open LinkPulse AI ↗</a></article>
-    <article class="tool-tile"><div class="tool-icon">⌕</div><h3>Google SEO Bot</h3><p>Open your external SEO tools website.</p><a class="tool-open" href="https://gugleseobot.blogspot.com/" target="_blank" rel="noopener noreferrer">Open Google SEO Bot ↗</a></article>
-    <article class="tool-tile"><div class="tool-icon">🔗</div><h3>ShartLnk</h3><p>Open your external short-link website.</p><a class="tool-open" href="https://shartlnk.blogspot.com/" target="_blank" rel="noopener noreferrer">Open ShartLnk ↗</a></article>
-    <article class="tool-tile"><div class="tool-icon">▶</div><h3>YT Video Downloads</h3><p>Open your external video utility website. Only download content you own or are authorized to use.</p><a class="tool-open" href="https://ytvid-downloads.blogspot.com/" target="_blank" rel="noopener noreferrer">Open YT Video Downloads ↗</a></article>
-    <article class="tool-tile"><div class="tool-icon">⚙</div><h3>Automat123</h3><p>Open your external automation tools website.</p><a class="tool-open" href="https://automat123.blogspot.com/" target="_blank" rel="noopener noreferrer">Open Automat123 ↗</a></article>
-    <article class="tool-tile"><div class="tool-icon">▷</div><h3>TTQuickDown</h3><p>Open your external TikTok media utility website. Respect creator rights and platform terms.</p><a class="tool-open" href="https://ttquickdown.blogspot.com/" target="_blank" rel="noopener noreferrer">Open TTQuickDown ↗</a></article>
-    <article class="tool-tile"><div class="tool-icon">▦</div><h3>WebToooolz</h3><p>Open your online utilities collection, including SEO, writing, conversion and audio tools.</p><a class="tool-open" href="https://webtoooolz.blogspot.com/" target="_blank" rel="noopener noreferrer">Open WebToooolz ↗</a></article>
+  <div class="head"><div class="tag">ALL-IN-ONE CREATOR WORKSPACE</div><h2>Creator Tools Studio</h2><p>Choose a tool and use it in this workspace. The selected website loads below without leaving Solangi AI Video Generator.</p></div>
+  <div class="tools-hub" id="toolTiles">
+    <button class="tool-tile tool-select" type="button" data-tool="https://auto-promoter.blogspot.com/" data-name="Auto Promoter"><span class="tool-icon">↗</span><h3>Auto Promoter</h3><p>Promotion and traffic tools</p><span class="tool-open">Open inside workspace →</span></button>
+    <button class="tool-tile tool-select" type="button" data-tool="https://linkpulseai.blogspot.com/" data-name="LinkPulse AI"><span class="tool-icon">⌁</span><h3>LinkPulse AI</h3><p>Link management tools</p><span class="tool-open">Open inside workspace →</span></button>
+    <button class="tool-tile tool-select" type="button" data-tool="https://gugleseobot.blogspot.com/" data-name="Google SEO Bot"><span class="tool-icon">⌕</span><h3>Google SEO Bot</h3><p>SEO and search tools</p><span class="tool-open">Open inside workspace →</span></button>
+    <button class="tool-tile tool-select" type="button" data-tool="https://shartlnk.blogspot.com/" data-name="ShartLnk"><span class="tool-icon">🔗</span><h3>ShartLnk</h3><p>Short-link utilities</p><span class="tool-open">Open inside workspace →</span></button>
+    <button class="tool-tile tool-select" type="button" data-tool="https://ytvid-downloads.blogspot.com/" data-name="YT Video Downloads"><span class="tool-icon">▶</span><h3>YT Video Downloads</h3><p>Video utility — authorized content only</p><span class="tool-open">Open inside workspace →</span></button>
+    <button class="tool-tile tool-select" type="button" data-tool="https://automat123.blogspot.com/" data-name="Automat123"><span class="tool-icon">⚙</span><h3>Automat123</h3><p>Automation tools</p><span class="tool-open">Open inside workspace →</span></button>
+    <button class="tool-tile tool-select" type="button" data-tool="https://ttquickdown.blogspot.com/" data-name="TTQuickDown"><span class="tool-icon">▷</span><h3>TTQuickDown</h3><p>TikTok media utility</p><span class="tool-open">Open inside workspace →</span></button>
+    <button class="tool-tile tool-select" type="button" data-tool="https://webtoooolz.blogspot.com/" data-name="WebToooolz"><span class="tool-icon">▦</span><h3>WebToooolz</h3><p>SEO, writing, conversion and audio tools</p><span class="tool-open">Open inside workspace →</span></button>
   </div>
-  <div class="tools-note"><b>Integration note:</b> These are connected as secure external tool links and open in a new tab. Their pages remain hosted on their own websites. Direct in-page embedding, shared login, or API-level integration requires each site's permission and a documented API or embeddable interface.</div>
+  <div class="embedded-tool-shell" id="embeddedToolShell">
+    <div class="embedded-tool-head"><div><span class="tag">RUNNING IN SOLANGI AI</span><h3 id="embeddedToolTitle">Select a creator tool</h3><p id="embeddedToolMessage">Your selected tool will appear in this panel.</p></div><a id="toolFallback" class="tool-open" href="https://auto-promoter.blogspot.com/" target="_blank" rel="noopener noreferrer">Open separately ↗</a></div>
+    <iframe id="creatorToolFrame" title="Selected creator tool" src="about:blank" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+  </div>
+  <div class="tools-note">The selected site appears inside this branded workspace if its owner allows iframe embedding. If a provider blocks embedding, use “Open separately”. Each service still manages its own account and data.</div>
 </section>
 
 <section class="section wrap" id="examples"><div class="head"><div class="tag">SITE PROMO EXAMPLES</div><h2>Solangi AI Video Generator</h2><p>Only the two promotional visuals you supplied for the site: animated GIF-style motion artwork and a clean HD promotional image.</p></div><div class="demo-grid"><article class="demo-card"><div class="tutorial-picture promo-motion"><div class="promo-orbit"></div><div class="promo-window"><span class="promo-top">✦ SOLANGI AI VIDEO STUDIO</span><div class="promo-scene"><div class="promo-sun"></div><div class="promo-hills"></div><div class="promo-play">▶</div></div><div class="promo-bars"><i></i><i></i><i></i></div></div><div class="promo-spark">✦</div></div><h3 style="margin:14px 0 5px">Animated GIF-style promo</h3><p style="margin:0;color:var(--muted);font-size:14px">Motion-style advertisement for the AI video creation site.</p></article><article class="demo-card"><div class="tutorial-picture promo-hd"><div class="promo-hd-glow"></div><div class="promo-hd-title">YOUR IDEA.<br/><span>YOUR VIDEO.</span></div><div class="promo-hd-screen"><div class="promo-hd-land"></div><div class="promo-hd-play">▶</div></div><div class="promo-hd-brand">SOLANGI AI VIDEO GENERATOR</div></div><h3 style="margin:14px 0 5px">HD promotional image</h3><p style="margin:0;color:var(--muted);font-size:14px">A clean, high-quality promotional visual for the creator studio.</p></article></div></section>
@@ -315,4 +319,21 @@ form.addEventListener("submit",async e=>{
   });
 })();</script>
 
+<script>
+(() => {
+ const tiles=[...document.querySelectorAll(".tool-select")];
+ const frame=document.getElementById("creatorToolFrame");
+ const title=document.getElementById("embeddedToolTitle");
+ const message=document.getElementById("embeddedToolMessage");
+ const fallback=document.getElementById("toolFallback");
+ tiles.forEach(tile=>tile.addEventListener("click",()=>{
+   const url=tile.dataset.tool, name=tile.dataset.name;
+   tiles.forEach(item=>item.setAttribute("aria-pressed",String(item===tile)));
+   title.textContent=name;
+   message.textContent="Loading "+name+" inside this workspace. If blocked by the provider, use Open separately.";
+   fallback.href=url; frame.title=name+" embedded in Solangi AI Video Generator"; frame.src=url;
+   document.getElementById("embeddedToolShell").scrollIntoView({behavior:"smooth",block:"start"});
+ }));
+})();
+</script>
 </body></html>
