@@ -5,6 +5,10 @@ compatibility_date = "2026-12-24"
 [ai]
 binding = "AI"
 
+[[kv_namespaces]]
+binding = "DRIVE_TOKENS"
+id = "d1fa19041e67410c86d4d68f23f19f6a"
+
 [assets]
 directory = "."
 binding = "ASSETS"
