@@ -311,7 +311,8 @@ form.addEventListener("submit",async e=>{
       const id=d.video_id||d.project_id;
       statusEl.textContent="Magic Hour accepted the job. Project ID: "+id+(d.credits_charged!==null&&d.credits_charged!==undefined?" · Estimated credits: "+d.credits_charged:"");
       resultEl.innerHTML="<div><div class='icon'>◌</div><b>Real AI video is rendering</b><span>Keep this page open while Magic Hour processes your project.</span></div>";
-      await pollProject(id);\n      if(document.getElementById("voiceEnabled").checked){const narration=document.getElementById("voiceText").value.trim()||prompt;await createNarration(narration);}
+      await pollProject(id);
+      if(document.getElementById("voiceEnabled").checked){const narration=document.getElementById("voiceText").value.trim()||prompt;await createNarration(narration);}
     }catch(err){
       statusEl.textContent=safeText(err.message||"Magic Hour generation failed.");
       resultEl.innerHTML="<div><div class='icon'>⚠</div><b>Generation could not finish</b><span>"+safeText(err.message||"Please try again.")+"</span></div>";
