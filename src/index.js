@@ -140,7 +140,7 @@ async function uploadVideoToDrive(videoUrl,env){
   if(!upload.ok)return {saved:false,reason:"Google Drive upload failed: "+String(file.error?.message||upload.status)};
   return {saved:true,fileId:file.id,name:file.name,webViewLink:file.webViewLink||null};
 }
-\nexport default {async fetch(request,env){
+export default {async fetch(request,env){
   const url=new URL(request.url);
   if(request.method==="OPTIONS"&&url.pathname.startsWith("/api/"))return new Response(null,{status:204,headers:{
     "access-control-allow-origin":"*","access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":"Content-Type","access-control-max-age":"86400"
