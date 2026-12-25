@@ -100,7 +100,7 @@
 <section class="section wrap" id="features"><div class="head"><div class="tag">MADE FOR CREATIVE WORK</div><h2>A simple workflow, with room to create</h2><p>Organize your creative brief and generation choices before rendering.</p></div><div class="features"><article class="feature"><div class="icon">✎</div><h3>Prompt builder</h3><p>Describe your scene and use example prompts as a starting point.</p></article><article class="feature"><div class="icon">▣</div><h3>Flexible formats</h3><p>Plan landscape, portrait or square video for different publishing destinations.</p></article><article class="feature"><div class="icon">✧</div><h3>Creative controls</h3><p>Choose style, duration, quality and camera movement in one interface.</p></article><article class="feature"><div class="icon">⌁</div><h3>Responsive layout</h3><p>Use the studio on desktop, tablet or mobile with accessible controls.</p></article><article class="feature"><div class="icon">↗</div><h3>Backend-ready</h3><p>Connect a video API through a server-side endpoint without exposing API keys.</p></article><article class="feature"><div class="icon">◎</div><h3>Prompt inspiration</h3><p>Customize sample ideas with your own subject, setting and storytelling.</p></article></div></section>
 <section class="section wrap" id="how"><div class="head"><div class="tag">HOW IT WORKS</div><h2>From imagination to video request</h2></div><div class="steps"><article class="step"><div class="num">01</div><h3>Describe your scene</h3><p>Write the subject, action, environment, visual details and mood.</p></article><article class="step"><div class="num">02</div><h3>Choose settings</h3><p>Select style, aspect ratio, duration, quality and camera movement.</p></article><article class="step"><div class="num">03</div><h3>Send to a model</h3><p>Render a motion video locally in your browser, without a paid provider.</p></article></div></section>
 
-<section class="section wrap" id="tutorial"><div class="head"><div class="tag">VIDEO WALKTHROUGH</div><h2>Watch the example video</h2><p>See how to use the text-to-video and image-to-video studio.</p></div><div class="card tutorial-upload-card" id="tutorialUploadCard"><div id="tutorialVideoDisplay" class="result" style="min-height:180px"><div><div class="icon">▶</div><b>Your tutorial video</b><span>The video you uploaded will appear here.</span></div></div><label class="label" for="tutorialVideoFile">Upload or replace tutorial video (MP4/WebM, max 80 MB)</label><input id="tutorialVideoFile" type="file" accept="video/mp4,video/webm" style="width:100%;border:1px solid #343a50;background:#0b0e17;color:white;border-radius:11px;padding:11px"><label class="label" for="tutorialUploadCode">Private upload code</label><input id="tutorialUploadCode" type="password" autocomplete="off" placeholder="Enter your private Drive connection code" style="width:100%;border:1px solid #343a50;background:#0b0e17;color:white;border-radius:11px;padding:11px"><button class="primary" type="button" id="uploadTutorialBtn" style="margin-top:14px">Upload tutorial video</button><div class="status" id="tutorialUploadStatus" role="status" aria-live="polite">Google Drive must be connected before uploading.</div></div></section>
+<section class="section wrap" id="tutorial"><div class="head"><div class="tag">TWO VIDEO EXAMPLES</div><h2>Explore the video studio</h2><p>Two animated walkthrough previews showing the Text-to-Video and Image-to-Video workflows.</p></div><div class="demo-grid"><article class="demo-card"><div class="tutorial-picture promo-motion" aria-label="Animated Text to Video walkthrough preview"><div class="promo-orbit"></div><div class="promo-window"><span class="promo-top">✦ TEXT TO VIDEO STUDIO</span><div class="promo-scene"><div class="promo-sun"></div><div class="promo-hills"></div><div class="promo-play">▶</div></div><div class="promo-bars"><i></i><i></i><i></i></div></div><div class="promo-spark">✦</div></div><h3 style="margin:14px 0 5px">Example 1 — Text to Video</h3><p style="margin:0;color:var(--muted);font-size:14px">Animated preview: describe a scene, choose settings, and create a motion video.</p></article><article class="demo-card"><div class="tutorial-picture promo-hd" aria-label="Animated Image to Video walkthrough preview"><div class="promo-hd-glow"></div><div class="promo-hd-title">IMAGE IN.<br/><span>MOTION OUT.</span></div><div class="promo-hd-screen"><div class="promo-hd-land"></div><div class="promo-hd-play">▶</div></div><div class="promo-hd-brand">IMAGE TO VIDEO WORKFLOW</div></div><h3 style="margin:14px 0 5px">Example 2 — Image to Video</h3><p style="margin:0;color:var(--muted);font-size:14px">Animated preview: upload a still image and add camera movement and motion effects.</p></article></div><p class="notice">These are animated website previews, not uploaded MP4 tutorial recordings.</p></section>
 <section class="section wrap" id="faq"><div class="head"><div class="tag">HELP & ANSWERS</div><h2>Frequently asked questions</h2></div><div class="faq"><details><summary>Is AI video generation active now?</summary><p>This free mode creates animated scene videos in your browser. It does not generate new AI footage.</p></details><details><summary>Can I make vertical videos?</summary><p>The interface includes 9:16 portrait, 16:9 landscape, 1:1 square and 4:3 formats. The connected provider must support the selected format.</p></details><details><summary>How do I write a good prompt?</summary><p>Include the subject, action, setting, lighting, visual style, camera movement and mood. Keep instructions clear and consistent.</p></details><details><summary>Is it free?</summary><p>Cost and usage limits depend on the connected AI video service. Browser rendering is free; it creates motion graphics and image animation, not AI-generated footage.</p></details><details><summary>Are prompts saved?</summary><p>This page does not currently create a prompt history or account database. Any future data storage must be described in the site's privacy notice.</p></details></div><p class="notice">AI output can vary by provider. Review generated content before publishing. Avoid entering sensitive personal or confidential information into prompts.</p></section></main>
 <footer class="footer"><div class="wrap foot"><div><b style="color:#e9eaff">✦ Solangi AI Video Generator</b><br>Make your next idea visual.</div><nav class="footlinks"><a href="#studio">Studio</a><a href="#features">Features</a><a href="#examples">Examples</a><a href="#tutorial">Tutorial</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://genaividhere.blogspot.com/" target="_blank" rel="noopener">Blogger project</a></nav><div>© <span id="year"></span> Solangi AI</div></div></footer>
 <script>
@@ -298,37 +298,4 @@ form.addEventListener("submit",async e=>{
 })();
 </script>
 
-<script>
-(()=>{
- const api="https://solangi-ai-video-generator.solangikhalil92.workers.dev";
- const display=document.getElementById("tutorialVideoDisplay");
- const status=document.getElementById("tutorialUploadStatus");
- const btn=document.getElementById("uploadTutorialBtn");
- const fileInput=document.getElementById("tutorialVideoFile");
- function showVideo(url,name){
-   display.replaceChildren();
-   const wrap=document.createElement("div");wrap.style.width="100%";
-   const frame=document.createElement("iframe");frame.src=url;frame.title=name||"Tutorial video";frame.allow="autoplay; encrypted-media; picture-in-picture";frame.allowFullscreen=true;frame.style.width="100%";frame.style.aspectRatio="16 / 9";frame.style.border="0";frame.style.borderRadius="12px";
-   const title=document.createElement("b");title.textContent=name||"Tutorial video";title.style.display="block";title.style.marginTop="10px";
-   wrap.append(frame,title);display.append(wrap);
- }
- fetch(api+"/api/tutorial/video").then(r=>r.json()).then(d=>{if(d.available)showVideo(d.embedUrl,d.name);}).catch(()=>{});
- btn.addEventListener("click",async()=>{
-   const file=fileInput.files&&fileInput.files[0];
-   const code=document.getElementById("tutorialUploadCode").value;
-   if(!file){status.textContent="Please choose an MP4 or WebM video.";return;}
-   if(!code){status.textContent="Enter your private upload code.";return;}
-   if(file.size>80*1024*1024){status.textContent="Video must be 80 MB or smaller.";return;}
-   const form=new FormData();form.append("video",file,file.name);
-   btn.disabled=true;btn.textContent="Uploading…";status.textContent="Uploading video securely to Google Drive. Please keep this page open.";
-   try{
-     const res=await fetch(api+"/api/tutorial/upload",{method:"POST",headers:{"X-Drive-Upload-Code":code},body:form});
-     const data=await res.json().catch(()=>({}));
-     if(!res.ok)throw new Error(data.error||"Upload failed.");
-     showVideo(data.embedUrl,data.name);status.textContent="Upload complete. Your tutorial is now visible to website visitors.";
-     fileInput.value="";document.getElementById("tutorialUploadCode").value="";
-   }catch(e){status.textContent=e.message||"Upload failed. Check Drive connection and try again.";}
-   finally{btn.disabled=false;btn.textContent="Upload tutorial video";}
- });
-})();
-</script></body></html>
+</body></html>
