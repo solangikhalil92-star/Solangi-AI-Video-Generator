@@ -10,11 +10,11 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Solangi AI Video Generator","applicationCategory":"MultimediaApplication","operatingSystem":"Web","description":"A creator-focused text-to-video prompt studio and interface for AI video generation.","url":"https://genaividhere.blogspot.com/","author":{"@type":"Person","name":"Khalil Ahmed Solangi"}}</script>
 </head><body>
 <header class="topbar"><div class="wrap nav"><a class="brand" href="#home"><span class="mark">✦</span>Solangi <span style="color:#a99aff">AI Video</span></a><nav class="links"><a href="#studio">Studio</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav><a class="cta" href="#studio">Open Studio ↗</a></div></header>
-<main id="home"><section class="wrap hero"><div><div class="tag"><i></i> CREATIVE VIDEO WORKFLOW</div><h1>Turn your ideas into <span>cinematic video.</span></h1><p>Build a clear text-to-video prompt, choose your format and visual style, and prepare your next AI video project in a simple creator-focused studio.</p><div class="actions"><a class="primary" href="#studio">Start creating →</a><a class="secondary" href="#how">Explore workflow</a></div><div class="hint">Prompt planning interface · Responsive design · Cloudflare Workers AI LTX video rendering · daily usage limits apply</div></div><div class="mock"><div class="art"><span class="artlabel">✦ Creative preview</span><span class="play">▶</span></div><div class="caption"><span>Dreamlike cinematic landscape</span><small>16:9 · Concept preview</small></div></div></section>
-<section class="section wrap" id="studio"><div class="head"><div class="tag">YOUR CREATION WORKSPACE</div><h2>Start with a prompt. Shape the scene.</h2><p>Describe your video and choose settings before sending your request to a connected generation service.</p></div><div class="studio"><form class="card" id="form"><h3>Text to Video</h3><p style="color:var(--muted);font-size:14px">Describe the subject, action, camera movement, lighting and mood.</p><label class="label" for="imageInput">Starting image (optional — Image to Video)</label><input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" style="width:100%;border:1px solid #343a50;background:#0b0e17;color:white;border-radius:11px;padding:11px"><div id="imagePreview" style="display:none;margin-top:10px"><img id="previewImg" alt="Selected starting image preview" style="max-width:100%;max-height:220px;border-radius:12px"><button type="button" class="chip" id="removeImage" style="display:block;margin-top:8px">Remove image</button></div><p class="hint">Upload a JPG, PNG or WebP image (up to 8 MB). If selected, the app will animate this image instead of creating a video from text alone.</p><label class="label" for="prompt">Video prompt / motion instructions</label><textarea class="prompt" id="prompt" maxlength="3000" required placeholder="A cinematic aerial shot of a futuristic city at sunrise, golden light, drifting clouds, smooth camera movement, realistic details..."></textarea><div class="chips"><button type="button" class="chip" id="improvePrompt">✦ Improve prompt with Cloudflare Free AI</button><button type="button" class="chip" data-p="A cinematic drone shot over a peaceful green valley at sunrise, golden light, gentle mist, smooth slow camera movement, realistic film look.">Cinematic landscape</button><button type="button" class="chip" data-p="A premium glass perfume bottle on a reflective dark surface, dramatic studio lighting, slow orbit camera, luxury commercial mood.">Product commercial</button><button type="button" class="chip" data-p="An original cute animated robot exploring a colorful garden, expressive movement, soft sunlight, whimsical 3D animation, wide shot.">3D animation</button></div><div class="fields"><div><label class="label" for="style">Visual style</label><select id="style"><option>Cinematic</option><option>Photorealistic</option><option>3D Animation</option><option>Anime</option><option>Documentary</option><option>Commercial</option><option>Fantasy</option></select></div><div><label class="label" for="ratio">Aspect ratio</label><select id="ratio"><option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option></select></div><div><label class="label" for="duration">Duration</label><select id="duration"><option value="4">4 sec</option><option value="5" selected>5 sec</option><option value="8">8 sec</option><option value="10">10 sec</option><option value="12">12 sec</option></select></div></div><div class="fields"><div><label class="label" for="quality">Quality</label><select id="quality"><option>Standard</option><option>High</option><option>Ultra</option></select></div><div><label class="label" for="camera">Camera motion</label><select id="camera"><option>Auto</option><option>Slow push-in</option><option>Pan left</option><option>Pan right</option><option>Orbit</option><option>Drone aerial</option><option>Static shot</option></select></div><div><label class="label" for="audio">Audio</label><select id="audio"><option>Auto</option><option>Ambient sound</option><option>Music</option><option>No audio</option></select></div></div><button class="primary generate" type="submit">Generate video ✦</button><div class="status" id="status" role="status" aria-live="polite">Ready to prepare your video request.</div></form><div class="card"><h3>Generation result</h3><p style="color:var(--muted);font-size:14px">Your video will appear here after Cloudflare Workers AI completes generation.</p><div class="result" id="result"><div><div class="icon">▧</div><b>Your video preview</b><span>Submit a prompt to check the generation service.</span></div></div><p class="hint">Video generation runs through your Cloudflare Worker and Cloudflare Workers AI. Daily free allowance and model availability limits apply.</p></div></div></section>
+<main id="home"><section class="wrap hero"><div><div class="tag"><i></i> CREATIVE VIDEO WORKFLOW</div><h1>Turn your ideas into <span>cinematic video.</span></h1><p>Build a clear text-to-video prompt, choose your format and visual style, and prepare your next AI video project in a simple creator-focused studio.</p><div class="actions"><a class="primary" href="#studio">Start creating →</a><a class="secondary" href="#how">Explore workflow</a></div><div class="hint">Prompt planning interface · Responsive design · Free browser-based video rendering · no paid AI provider</div></div><div class="mock"><div class="art"><span class="artlabel">✦ Creative preview</span><span class="play">▶</span></div><div class="caption"><span>Dreamlike cinematic landscape</span><small>16:9 · Concept preview</small></div></div></section>
+<section class="section wrap" id="studio"><div class="head"><div class="tag">YOUR CREATION WORKSPACE</div><h2>Start with a prompt. Shape the scene.</h2><p>Describe your video and choose settings before sending your request to a connected generation service.</p></div><div class="studio"><form class="card" id="form"><h3>Text to Video</h3><p style="color:var(--muted);font-size:14px">Describe the subject, action, camera movement, lighting and mood.</p><label class="label" for="imageInput">Starting image (optional — Image to Video)</label><input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" style="width:100%;border:1px solid #343a50;background:#0b0e17;color:white;border-radius:11px;padding:11px"><div id="imagePreview" style="display:none;margin-top:10px"><img id="previewImg" alt="Selected starting image preview" style="max-width:100%;max-height:220px;border-radius:12px"><button type="button" class="chip" id="removeImage" style="display:block;margin-top:8px">Remove image</button></div><p class="hint">Upload a JPG, PNG or WebP image (up to 8 MB). If selected, the app will animate this image instead of creating a video from text alone.</p><label class="label" for="prompt">Video prompt / motion instructions</label><textarea class="prompt" id="prompt" maxlength="3000" required placeholder="A cinematic aerial shot of a futuristic city at sunrise, golden light, drifting clouds, smooth camera movement, realistic details..."></textarea><div class="chips"><button type="button" class="chip" id="improvePrompt">✦ Improve prompt (free)</button><button type="button" class="chip" data-p="A cinematic drone shot over a peaceful green valley at sunrise, golden light, gentle mist, smooth slow camera movement, realistic film look.">Cinematic landscape</button><button type="button" class="chip" data-p="A premium glass perfume bottle on a reflective dark surface, dramatic studio lighting, slow orbit camera, luxury commercial mood.">Product commercial</button><button type="button" class="chip" data-p="An original cute animated robot exploring a colorful garden, expressive movement, soft sunlight, whimsical 3D animation, wide shot.">3D animation</button></div><div class="fields"><div><label class="label" for="style">Visual style</label><select id="style"><option>Cinematic</option><option>Photorealistic</option><option>3D Animation</option><option>Anime</option><option>Documentary</option><option>Commercial</option><option>Fantasy</option></select></div><div><label class="label" for="ratio">Aspect ratio</label><select id="ratio"><option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option></select></div><div><label class="label" for="duration">Duration</label><select id="duration"><option value="4">4 sec</option><option value="5" selected>5 sec</option><option value="8">8 sec</option><option value="10">10 sec</option><option value="12">12 sec</option></select></div></div><div class="fields"><div><label class="label" for="quality">Quality</label><select id="quality"><option>Standard</option><option>High</option><option>Ultra</option></select></div><div><label class="label" for="camera">Camera motion</label><select id="camera"><option>Auto</option><option>Slow push-in</option><option>Pan left</option><option>Pan right</option><option>Orbit</option><option>Drone aerial</option><option>Static shot</option></select></div><div><label class="label" for="audio">Audio</label><select id="audio"><option>Auto</option><option>Ambient sound</option><option>Music</option><option>No audio</option></select></div></div><button class="primary generate" type="submit">Generate video ✦</button><div class="status" id="status" role="status" aria-live="polite">Ready to prepare your video request.</div></form><div class="card"><h3>Generation result</h3><p style="color:var(--muted);font-size:14px">Your video will be rendered in your browser and appear here when ready.</p><div class="result" id="result"><div><div class="icon">▧</div><b>Your video preview</b><span>Submit a prompt to check the generation service.</span></div></div><p class="hint">Rendering runs locally in your browser. No video API credits are used.</p></div></div></section>
 <section class="section wrap" id="features"><div class="head"><div class="tag">MADE FOR CREATIVE WORK</div><h2>A simple workflow, with room to create</h2><p>Organize your creative brief and generation choices before rendering.</p></div><div class="features"><article class="feature"><div class="icon">✎</div><h3>Prompt builder</h3><p>Describe your scene and use example prompts as a starting point.</p></article><article class="feature"><div class="icon">▣</div><h3>Flexible formats</h3><p>Plan landscape, portrait or square video for different publishing destinations.</p></article><article class="feature"><div class="icon">✧</div><h3>Creative controls</h3><p>Choose style, duration, quality and camera movement in one interface.</p></article><article class="feature"><div class="icon">⌁</div><h3>Responsive layout</h3><p>Use the studio on desktop, tablet or mobile with accessible controls.</p></article><article class="feature"><div class="icon">↗</div><h3>Backend-ready</h3><p>Connect a video API through a server-side endpoint without exposing API keys.</p></article><article class="feature"><div class="icon">◎</div><h3>Prompt inspiration</h3><p>Customize sample ideas with your own subject, setting and storytelling.</p></article></div></section>
-<section class="section wrap" id="how"><div class="head"><div class="tag">HOW IT WORKS</div><h2>From imagination to video request</h2></div><div class="steps"><article class="step"><div class="num">01</div><h3>Describe your scene</h3><p>Write the subject, action, environment, visual details and mood.</p></article><article class="step"><div class="num">02</div><h3>Choose settings</h3><p>Select style, aspect ratio, duration, quality and camera movement.</p></article><article class="step"><div class="num">03</div><h3>Send to a model</h3><p>Once the backend provider is configured, submit the prompt and show its returned result.</p></article></div></section>
-<section class="section wrap" id="faq"><div class="head"><div class="tag">HELP & ANSWERS</div><h2>Frequently asked questions</h2></div><div class="faq"><details><summary>Is AI video generation active now?</summary><p>This page is a prompt and settings interface. Real AI rendering requires a connected video model or API. The service should report its actual status.</p></details><details><summary>Can I make vertical videos?</summary><p>The interface includes 9:16 portrait, 16:9 landscape, 1:1 square and 4:3 formats. The connected provider must support the selected format.</p></details><details><summary>How do I write a good prompt?</summary><p>Include the subject, action, setting, lighting, visual style, camera movement and mood. Keep instructions clear and consistent.</p></details><details><summary>Is it free?</summary><p>Cost and usage limits depend on the connected AI video service. This frontend does not promise free rendering credits.</p></details><details><summary>Are prompts saved?</summary><p>This page does not currently create a prompt history or account database. Any future data storage must be described in the site's privacy notice.</p></details></div><p class="notice">AI output can vary by provider. Review generated content before publishing. Avoid entering sensitive personal or confidential information into prompts.</p></section></main>
+<section class="section wrap" id="how"><div class="head"><div class="tag">HOW IT WORKS</div><h2>From imagination to video request</h2></div><div class="steps"><article class="step"><div class="num">01</div><h3>Describe your scene</h3><p>Write the subject, action, environment, visual details and mood.</p></article><article class="step"><div class="num">02</div><h3>Choose settings</h3><p>Select style, aspect ratio, duration, quality and camera movement.</p></article><article class="step"><div class="num">03</div><h3>Send to a model</h3><p>Render a motion video locally in your browser, without a paid provider.</p></article></div></section>
+<section class="section wrap" id="faq"><div class="head"><div class="tag">HELP & ANSWERS</div><h2>Frequently asked questions</h2></div><div class="faq"><details><summary>Is AI video generation active now?</summary><p>This free mode creates animated scene videos in your browser. It does not generate new AI footage.</p></details><details><summary>Can I make vertical videos?</summary><p>The interface includes 9:16 portrait, 16:9 landscape, 1:1 square and 4:3 formats. The connected provider must support the selected format.</p></details><details><summary>How do I write a good prompt?</summary><p>Include the subject, action, setting, lighting, visual style, camera movement and mood. Keep instructions clear and consistent.</p></details><details><summary>Is it free?</summary><p>Cost and usage limits depend on the connected AI video service. Browser rendering is free; it creates motion graphics and image animation, not AI-generated footage.</p></details><details><summary>Are prompts saved?</summary><p>This page does not currently create a prompt history or account database. Any future data storage must be described in the site's privacy notice.</p></details></div><p class="notice">AI output can vary by provider. Review generated content before publishing. Avoid entering sensitive personal or confidential information into prompts.</p></section></main>
 <footer class="footer"><div class="wrap foot"><div><b style="color:#e9eaff">✦ Solangi AI Video Generator</b><br>Make your next idea visual.</div><nav class="footlinks"><a href="#studio">Studio</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://genaividhere.blogspot.com/" target="_blank" rel="noopener">Blogger project</a></nav><div>© <span id="year"></span> Solangi AI</div></div></footer>
 <script>
 const API_BASE="https://solangi-ai-video-generator.solangikhalil92.workers.dev";
@@ -27,13 +27,13 @@ improveBtn.addEventListener("click",async()=>{
   const idea=promptEl.value.trim();
   if(!idea){statusEl.textContent="Write your video idea first.";promptEl.focus();return;}
   improveBtn.disabled=true;improveBtn.textContent="Improving prompt…";
-  statusEl.textContent="Using Cloudflare Workers AI free daily allowance…";
+  statusEl.textContent="Using Improving your prompt locally…";
   try{
     const response=await fetch(API_BASE+"/api/assist",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:idea,style:document.getElementById("style").value,aspectRatio:document.getElementById("ratio").value,cameraMotion:document.getElementById("camera").value})});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw Error(data.error||"Cloudflare AI prompt helper is unavailable.");
     promptEl.value=data.prompt;
-    statusEl.textContent="Prompt improved with Cloudflare Workers AI. Video rendering is sent to Cloudflare LTX.";
+    statusEl.textContent="Prompt improved with browser-based tools. Video rendering is sent to browser renderer.";
     promptEl.focus();
   }catch(error){statusEl.textContent=error.message||"Prompt improvement failed.";}
   finally{improveBtn.disabled=false;improveBtn.textContent="✦ Improve prompt with Cloudflare Free AI";}
@@ -88,4 +88,102 @@ form.addEventListener("submit",async e=>{
     statusEl.textContent=err.message||"Unable to reach generation service.";
   }finally{generateBtn.disabled=false;generateBtn.textContent="Generate video ✦";}
 });
-</script></body></html>
+</script>
+<script>
+// Free local renderer: no remote video-generation provider or API credits.
+(() => {
+  const form=document.getElementById("form");
+  const promptEl=document.getElementById("prompt");
+  const statusEl=document.getElementById("status");
+  const resultEl=document.getElementById("result");
+  const generateBtn=form.querySelector('button[type="submit"]');
+  const improve=document.getElementById("improvePrompt");
+  improve.replaceWith(improve.cloneNode(true));
+  const improveLocal=document.getElementById("improvePrompt");
+  improveLocal.addEventListener("click",()=>{
+    const p=promptEl.value.trim();
+    if(!p){statusEl.textContent="Write your idea first.";return;}
+    const extras="Wide cinematic composition, clear subject, smooth continuous motion, layered depth, atmospheric lighting, polished visual design.";
+    if(!/cinematic|lighting|camera|motion|composition/i.test(p))promptEl.value=p+". "+extras;
+    else promptEl.value=p+". Smooth motion, atmospheric lighting, polished visual design.";
+    statusEl.textContent="Prompt enhanced locally — no API used.";
+  });
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const prompt=promptEl.value.trim();
+    if(!prompt){statusEl.textContent="Please enter a prompt first.";return;}
+    if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){
+      statusEl.textContent="This browser does not support local video recording. Please use the latest Chrome or Edge.";return;
+    }
+    generateBtn.disabled=true;generateBtn.textContent="Rendering locally…";
+    statusEl.textContent="Preparing your free browser-rendered video…";
+    resultEl.replaceChildren();
+    const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;
+    const ctx=canvas.getContext("2d");
+    const imageData=window.startImageDataForLocalRender||null;
+    let image=null;
+    try{
+      if(imageData){image=new Image();image.src=imageData;await image.decode();}
+      const stream=canvas.captureStream(30);
+      const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(t=>MediaRecorder.isTypeSupported(t))||"";
+      const recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+      const chunks=[];
+      recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+      const finished=new Promise((resolve,reject)=>{recorder.onstop=()=>resolve();recorder.onerror=()=>reject(new Error("Browser video recording failed."));});
+      const duration=Math.max(4,Math.min(12,Number(document.getElementById("duration").value)||6));
+      const style=document.getElementById("style").value;
+      const words=prompt.match(/.{1,58}(?:\s|$)/g)||[prompt];
+      const lines=words.slice(0,5).map(s=>s.trim()).filter(Boolean);
+      const start=performance.now();
+      recorder.start(250);
+      function frame(now){
+        const t=Math.min(1,(now-start)/(duration*1000));
+        const w=canvas.width,h=canvas.height;
+        const grad=ctx.createLinearGradient(0,0,w,h);
+        grad.addColorStop(0,"#11152c");grad.addColorStop(.52,"#27345a");grad.addColorStop(1,"#090d18");
+        ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+        const pulse=.5+.5*Math.sin(t*Math.PI*2);
+        ctx.fillStyle="rgba(126,104,255,"+(.12+pulse*.10)+")";
+        ctx.beginPath();ctx.arc(w*.78,h*.30,130+pulse*90,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="rgba(76,205,210,.12)";ctx.beginPath();ctx.arc(w*.18,h*.82,150+pulse*55,0,Math.PI*2);ctx.fill();
+        if(image){
+          const scale=1.08+t*.12, iw=image.width*scale, ih=image.height*scale;
+          const cover=Math.max(w/iw,h/ih), dw=iw*cover,dh=ih*cover;
+          ctx.save();ctx.globalAlpha=.88;
+          ctx.drawImage(image,(w-dw)/2-(t-.5)*36,(h-dh)/2,dw,dh);
+          ctx.fillStyle="rgba(5,8,18,.48)";ctx.fillRect(0,0,w,h);ctx.restore();
+        }
+        const shift=(1-t)*42;
+        ctx.textAlign="center";ctx.fillStyle="#ffffff";
+        ctx.font="600 22px Arial";ctx.globalAlpha=.78;
+        ctx.fillText(style.toUpperCase()+"  •  SOLANGI CREATIVE STUDIO",w/2,h*.28-shift*.2);
+        ctx.globalAlpha=1;
+        const maxWidth=1050,lineHeight=58,total=lines.length*lineHeight;
+        ctx.font="700 43px Arial";
+        lines.forEach((line,i)=>{
+          let s=line;
+          while(ctx.measureText(s).width>maxWidth&&s.length>4)s=s.slice(0,-4)+"…";
+          ctx.fillText(s,w/2,h*.52-total/2+i*lineHeight+shift);
+        });
+        ctx.fillStyle="rgba(255,255,255,.75)";ctx.fillRect(w*.12,h*.78,w*.76,3);
+        ctx.fillStyle="#9d8cff";ctx.fillRect(w*.12,h*.78,w*.76*t,3);
+        ctx.font="18px Arial";ctx.fillStyle="#d9def5";ctx.fillText("Created locally in your browser",w/2,h*.85);
+        if(t<1)requestAnimationFrame(frame);else recorder.stop();
+      }
+      requestAnimationFrame(frame);
+      statusEl.textContent="Rendering video in your browser…";
+      await finished;
+      stream.getTracks().forEach(track=>track.stop());
+      const blob=new Blob(chunks,{type:recorder.mimeType||"video/webm"});
+      if(!blob.size)throw new Error("The browser produced an empty video.");
+      const url=URL.createObjectURL(blob);
+      const video=document.createElement("video");video.controls=true;video.playsInline=true;video.src=url;video.style.width="100%";video.style.borderRadius="12px";
+      const download=document.createElement("a");download.href=url;download.download="solangi-video-"+Date.now()+".webm";download.textContent="Download video (.webm)";download.className="primary";download.style.display="inline-block";download.style.marginTop="12px";download.style.padding="10px 15px";
+      resultEl.append(video,download);
+      statusEl.textContent="Video ready. Download it, then upload it to your connected Google Drive.";
+    }catch(err){statusEl.textContent=err.message||"Local video rendering failed.";}
+    finally{generateBtn.disabled=false;generateBtn.textContent="Generate video ✦";}
+  });
+})();
+</script>
+</body></html>
