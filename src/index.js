@@ -1,5 +1,4 @@
-const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
-const VIDEO_MODEL = "gemini-omni-1.2-flash";
+const VIDEO_MODEL = "lightricks/ltx-2-3-fast";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: {
@@ -8,73 +7,49 @@ function json(data, status = 200) {
     "access-control-allow-headers":"Content-Type"
   }});
 }
-async function gemini(path, init, key) {
-  const response=await fetch(GEMINI_BASE+path,{...init,headers:{
-    "content-type":"application/json","x-goog-api-key":key,...(init?.headers||{})
-  }});
-  const raw=await response.text(); let data;
-  try{data=raw?JSON.parse(raw):{};}catch{data={message:raw.slice(0,500)};}
-  if(!response.ok)throw new Error(data?.error?.message||data?.message||"Gemini API HTTP "+response.status);
-  return data;
-}
 function numberInRange(value,fallback,min,max){
   const n=Number(value);return Number.isFinite(n)?Math.min(max,Math.max(min,Math.round(n))):fallback;
 }
+function resolutionFor(ratio, quality){
+  const portrait=ratio==="9:16"||ratio==="3:4";
+  const square=ratio==="1:1";
+  if(quality==="Ultra")return portrait?"2160x3840":square?"2560x2560":"3840x2160";
+  if(quality==="High")return portrait?"1080x1920":square?"1440x1440":"1920x1080";
+  return portrait?"720x1280":square?"1280x1280":"1280x720";
+}
 async function generate(request,env){
-  if(!env.GEMINI_API_KEY)return json({error:"GEMINI_API_KEY secret is not configured."},503);
+  if(!env.AI||typeof env.AI.run!=="function")return json({error:"Cloudflare Workers AI binding is not configured."},503);
   let input;try{input=await request.json();}catch{return json({error:"Request body must be valid JSON."},400);}
   const prompt=String(input.prompt||"").trim();
   if(!prompt)return json({error:"Please enter a video prompt."},400);
   if(prompt.length>3000)return json({error:"Prompt must be 3000 characters or fewer."},400);
-  const seconds=numberInRange(input.duration,8,5,15);
+  const seconds=numberInRange(input.duration,5,3,20);
   const ratio=["16:9","9:16","1:1","4:3","3:4"].includes(input.aspectRatio)?input.aspectRatio:"16:9";
   const image=typeof input.image==="string"?input.image.trim():"";
   const imageMode=input.mode==="image"&&Boolean(image);
-  if(imageMode&&(!/^data:image\/(png|jpeg|webp);base64,/i.test(image)||image.length>11*1024*1024))
-    return json({error:"Starting image must be PNG, JPEG or WebP and under 8 MB."},400);
-  const mime=imageMode?(image.match(/^data:(image\/(?:png|jpeg|webp));base64,/i)||[])[1]:"";
-  const base64=imageMode?image.slice(image.indexOf(",")+1):"";
-  const visual=input.style? " Visual style: "+String(input.style).slice(0,100)+".":"";
+  if(imageMode){
+    return json({error:"Cloudflare LTX image-to-video requires a publicly reachable HTTPS image URL (image_uri). This app currently uploads the image as inline base64. Text-to-video is connected; image upload stays available but needs secure image hosting integration before it can animate images."},422);
+  }
+  const style=input.style?" Visual style: "+String(input.style).slice(0,100)+".":"";
   const camera=input.cameraMotion&&input.cameraMotion!=="Auto"?" Camera movement: "+String(input.cameraMotion).slice(0,100)+".":"";
-  const audio=String(input.audio||"Auto")==="No audio"?" No audio.":" Add suitable synchronized sound where supported.";
-  const fullPrompt=prompt+visual+camera+audio+(imageMode?" Animate the provided starting image while preserving its subject and visual identity.":"");
-  const interactionInput=imageMode?[
-    {type:"image",data:base64,mime_type:mime},
-    {type:"text",text:fullPrompt}
-  ]:fullPrompt;
+  const audio=String(input.audio||"Auto")==="No audio"?" Generate without audio.":" Include synchronized audio if supported.";
+  const fullPrompt=prompt+style+camera+audio;
+  const resolution=resolutionFor(ratio,String(input.quality||"Standard"));
+  const fps=24;
   try{
-    const result=await gemini("/interactions",{method:"POST",body:JSON.stringify({
-      model:VIDEO_MODEL,input:interactionInput,background:true,store:true,
-      response_format:{type:"video",duration:seconds+"s",resolution:"720p",aspect_ratio:ratio,delivery:"uri"}
-    })},env.GEMINI_API_KEY);
-    const id=result.id||result.interaction_id;
-    if(!id)return json({error:"Gemini did not return an interaction ID.",details:result},502);
-    return json({video_id:id,status:result.status||"in_progress",model:VIDEO_MODEL,message:"Gemini video request started."},202);
-  }catch(error){return json({error:error.message||"Gemini video request failed."},502);}
-}
-async function status(request,env){
-  if(!env.GEMINI_API_KEY)return json({error:"GEMINI_API_KEY secret is not configured."},503);
-  const id=new URL(request.url).searchParams.get("video_id");
-  if(!id)return json({error:"video_id is required."},400);
-  if(id.length>500||!/^[A-Za-z0-9_\-./]+$/.test(id))return json({error:"Invalid interaction ID."},400);
-  try{
-    const result=await gemini("/interactions/"+encodeURIComponent(id),{method:"GET"},env.GEMINI_API_KEY);
-    const state=String(result.status||"in_progress").toLowerCase();
-    let videoUrl=null;
-    for(const step of (result.steps||[])){
-      for(const item of (step.content||[])){
-        if(item.type==="video"&&item.uri)videoUrl=item.uri;
-        if(item.type==="video"&&item.url)videoUrl=item.url;
-      }
-    }
-    if(!videoUrl&&result.output){
-      for(const item of (Array.isArray(result.output)?result.output:[result.output])){
-        if(item.type==="video"&&(item.uri||item.url))videoUrl=item.uri||item.url;
-      }
-    }
-    const errors=result.errors||[];
-    return json({video_id:id,status:state,videoUrl,message:errors.length?errors.map(e=>e.message||e.code||String(e)).join("; "):result.error?.message||null});
-  }catch(error){return json({error:error.message||"Could not check Gemini interaction status."},502);}
+    const result=await env.AI.run(VIDEO_MODEL,{
+      prompt:fullPrompt,duration:seconds,resolution,fps,generate_audio:String(input.audio||"Auto")!=="No audio"
+    });
+    const videoUrl=result?.result?.video||result?.video||result?.video_url||result?.url;
+    const state=String(result?.state||result?.status||"").toLowerCase();
+    if(videoUrl)return json({status:"completed",videoUrl,model:VIDEO_MODEL,message:"Video generated by Cloudflare Workers AI."});
+    const id=result?.id||result?.task_id||result?.request_id;
+    if(id)return json({video_id:String(id),status:state||"processing",model:VIDEO_MODEL,message:"Video generation started."},202);
+    return json({error:"Cloudflare Workers AI returned an unexpected response. Check Worker logs for model output.",details:result},502);
+  }catch(error){
+    const message=error?.message||"Cloudflare video generation failed.";
+    return json({error:message,model:VIDEO_MODEL,tip:"Workers AI has a daily free allocation; requests can fail when the model quota or account allowance is exhausted."},502);
+  }
 }
 async function assistPrompt(request,env){
   if(!env.AI||typeof env.AI.run!=="function")return json({error:"Cloudflare Workers AI binding is not configured."},503);
@@ -98,7 +73,7 @@ export default {async fetch(request,env){
   }});
   if(url.pathname==="/api/assist"&&request.method==="POST")return assistPrompt(request,env);
   if(url.pathname==="/api/generate"&&request.method==="POST")return generate(request,env);
-  if(url.pathname==="/api/status"&&request.method==="GET")return status(request,env);
+  if(url.pathname==="/api/status"&&request.method==="GET")return json({error:"This model returns video directly; status polling is not used."},410);
   if(url.pathname.startsWith("/api/"))return json({error:"API route not found."},404);
   return env.ASSETS.fetch(request);
 }};
