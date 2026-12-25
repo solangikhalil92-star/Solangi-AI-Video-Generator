@@ -183,7 +183,7 @@ form.addEventListener("submit",async e=>{
 });
 </script>
 <script>
-// Free local renderer: no remote video-generation provider or API credits.
+// Magic Hour AI video generation (server-side API key; real text/image-to-video).
 (() => {
   const form=document.getElementById("form");
   const promptEl=document.getElementById("prompt");
@@ -192,110 +192,71 @@ form.addEventListener("submit",async e=>{
   const generateBtn=form.querySelector('button[type="submit"]');
   const improve=document.getElementById("improvePrompt");
   improve.replaceWith(improve.cloneNode(true));
-  const improveLocal=document.getElementById("improvePrompt");
-  improveLocal.addEventListener("click",()=>{
+  document.getElementById("improvePrompt").addEventListener("click",()=>{
     const p=promptEl.value.trim();
     if(!p){statusEl.textContent="Write your idea first.";return;}
-    const extras="Wide cinematic composition, clear subject, smooth continuous motion, layered depth, atmospheric lighting, polished visual design.";
-    if(!/cinematic|lighting|camera|motion|composition/i.test(p))promptEl.value=p+". "+extras;
-    else promptEl.value=p+". Smooth motion, atmospheric lighting, polished visual design.";
-    statusEl.textContent="Prompt enhanced locally — no API used.";
+    promptEl.value=p+". Cinematic composition, clear subject action, natural motion, detailed environment, professional lighting and smooth camera movement.";
+    statusEl.textContent="Prompt improved. No generation credits used.";
   });
+  const base=(typeof API_BASE==="string"&&API_BASE)?API_BASE.replace(/\/$/,""):"";
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  function safeText(value){return String(value||"").replace(/[<>]/g,"");}
+  function showVideo(url,credits){
+    if(!/^https?:\/\//i.test(url))throw new Error("Magic Hour returned an invalid video URL.");
+    const video=document.createElement("video");video.controls=true;video.playsInline=true;video.src=url;video.style.width="100%";video.style.borderRadius="12px";
+    const download=document.createElement("a");download.href=url;download.target="_blank";download.rel="noopener";download.textContent="Open / Download generated MP4";download.className="primary";download.style.display="inline-block";download.style.marginTop="12px";download.style.padding="10px 15px";
+    const wrap=document.createElement("div");wrap.append(video,download);
+    if(credits!==null&&credits!==undefined){const note=document.createElement("p");note.textContent="Credits charged: "+credits;note.style.color="#aab3cb";wrap.append(note);}
+    resultEl.replaceChildren(wrap);
+  }
+  async function pollProject(id){
+    for(let i=0;i<120;i++){
+      await wait(5000);
+      statusEl.textContent="Magic Hour is rendering your video… ("+(i+1)+"/120)";
+      const r=await fetch(base+"/api/status?video_id="+encodeURIComponent(id),{cache:"no-store"});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(d.error||"Could not check Magic Hour project status.");
+      const state=String(d.status||"processing").toLowerCase();
+      const url=d.videoUrl||d.video_url||d.downloads?.find(x=>x?.url)?.url;
+      if(url){showVideo(url,d.credits_charged);statusEl.textContent="AI video completed successfully.";return;}
+      if(["error","failed","canceled","cancelled"].includes(state))throw new Error(d.error||"Magic Hour generation failed. Check your Magic Hour project library for details.");
+      if(state==="complete"||state==="completed")throw new Error("The project completed but Magic Hour did not return a download URL. Check My Library in Magic Hour.");
+    }
+    throw new Error("Video is still processing. Your project ID is "+id+". Check it later in Magic Hour My Library.");
+  }
   form.addEventListener("submit",async e=>{
     e.preventDefault();
     const prompt=promptEl.value.trim();
     if(!prompt){statusEl.textContent="Please enter a prompt first.";return;}
-    if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){
-      statusEl.textContent="This browser does not support local video recording. Please use the latest Chrome or Edge.";return;
-    }
-    generateBtn.disabled=true;generateBtn.textContent="Rendering locally…";
-    statusEl.textContent="Preparing your free browser-rendered video…";
-    resultEl.replaceChildren();
-    const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;
-    const ctx=canvas.getContext("2d");
     const imageData=typeof startImageData!=="undefined"?startImageData:null;
-    let image=null;
+    const audioValue=document.getElementById("audio")?.value||"Auto";
+    const payload={
+      prompt,
+      style:document.getElementById("style").value,
+      aspectRatio:document.getElementById("ratio").value,
+      duration:Number(document.getElementById("duration").value)||5,
+      cameraMotion:document.getElementById("camera").value,
+      audio:audioValue,
+      mode:imageData?"image":"text",
+      image:imageData||""
+    };
+    generateBtn.disabled=true;generateBtn.textContent="Sending to Magic Hour…";
+    resultEl.replaceChildren();
+    statusEl.textContent=imageData?"Uploading image securely to Magic Hour…":"Submitting your prompt to Magic Hour…";
     try{
-      if(imageData){image=new Image();image.src=imageData;await image.decode();}
-      let voiceAudio=null,voiceUrl=null,audioStream=null;
-      if(document.getElementById("voiceEnabled").checked){
-        const narration=document.getElementById("voiceText").value.trim()||prompt;
-        statusEl.textContent="Generating AI voice narration with Gemini…";
-        const voiceRes=await fetch("https://solangi-ai-video-generator.solangikhalil92.workers.dev/api/voice",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:narration,language:document.getElementById("voiceLanguage").value,voice:document.getElementById("voiceType").value})});
-        const voiceData=await voiceRes.json().catch(()=>({}));
-        if(!voiceRes.ok)throw new Error(voiceData.error||"Gemini voice generation failed.");
-        const bytes=Uint8Array.from(atob(voiceData.audio),c=>c.charCodeAt(0));
-        voiceUrl=URL.createObjectURL(new Blob([bytes],{type:"audio/wav"}));
-        voiceAudio=new Audio(voiceUrl);voiceAudio.preload="auto";
-        await new Promise((resolve,reject)=>{voiceAudio.onloadedmetadata=resolve;voiceAudio.onerror=()=>reject(new Error("Generated voice audio could not be loaded."));});
-        if(!voiceAudio.captureStream)throw new Error("This Chrome/Edge version cannot capture audio for video export. Update your browser.");
-        audioStream=voiceAudio.captureStream();
-      }
-      const stream=canvas.captureStream(30);
-      if(audioStream)audioStream.getAudioTracks().forEach(track=>stream.addTrack(track));
-      const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(t=>MediaRecorder.isTypeSupported(t))||"";
-      const recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
-      const chunks=[];
-      recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
-      const finished=new Promise((resolve,reject)=>{recorder.onstop=()=>resolve();recorder.onerror=()=>reject(new Error("Browser video recording failed."));});
-      const selectedDuration=Math.max(4,Math.min(12,Number(document.getElementById("duration").value)||6));
-      const duration=voiceAudio?Math.max(selectedDuration,Math.min(30,voiceAudio.duration||selectedDuration)):selectedDuration;
-      const style=document.getElementById("style").value;
-      const words=prompt.match(/.{1,58}(?:\s|$)/g)||[prompt];
-      const lines=words.slice(0,5).map(s=>s.trim()).filter(Boolean);
-      const start=performance.now();
-      recorder.start(250);
-      if(voiceAudio){try{await voiceAudio.play();statusEl.textContent="Rendering video with AI narration and synchronized audio…";}catch(e){throw new Error("Browser blocked voice playback. Click Generate again and allow audio playback.");}}
-      function frame(now){
-        const t=Math.min(1,(now-start)/(duration*1000));
-        const w=canvas.width,h=canvas.height;
-        const grad=ctx.createLinearGradient(0,0,w,h);
-        grad.addColorStop(0,"#11152c");grad.addColorStop(.52,"#27345a");grad.addColorStop(1,"#090d18");
-        ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
-        const pulse=.5+.5*Math.sin(t*Math.PI*2);
-        ctx.fillStyle="rgba(126,104,255,"+(.12+pulse*.10)+")";
-        ctx.beginPath();ctx.arc(w*.78,h*.30,130+pulse*90,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle="rgba(76,205,210,.12)";ctx.beginPath();ctx.arc(w*.18,h*.82,150+pulse*55,0,Math.PI*2);ctx.fill();
-        if(image){
-          const scale=1.08+t*.12, iw=image.width*scale, ih=image.height*scale;
-          const cover=Math.max(w/iw,h/ih), dw=iw*cover,dh=ih*cover;
-          ctx.save();ctx.globalAlpha=.88;
-          ctx.drawImage(image,(w-dw)/2-(t-.5)*36,(h-dh)/2,dw,dh);
-          ctx.fillStyle="rgba(5,8,18,.48)";ctx.fillRect(0,0,w,h);ctx.restore();
-        }
-        const shift=(1-t)*42;
-        ctx.textAlign="center";ctx.fillStyle="#ffffff";
-        ctx.font="600 22px Arial";ctx.globalAlpha=.78;
-        ctx.fillText(style.toUpperCase()+"  •  SOLANGI CREATIVE STUDIO",w/2,h*.28-shift*.2);
-        ctx.globalAlpha=1;
-        const maxWidth=1050,lineHeight=58,total=lines.length*lineHeight;
-        ctx.font="700 43px Arial";
-        lines.forEach((line,i)=>{
-          let s=line;
-          while(ctx.measureText(s).width>maxWidth&&s.length>4)s=s.slice(0,-4)+"…";
-          ctx.fillText(s,w/2,h*.52-total/2+i*lineHeight+shift);
-        });
-        ctx.fillStyle="rgba(255,255,255,.75)";ctx.fillRect(w*.12,h*.78,w*.76,3);
-        ctx.fillStyle="#9d8cff";ctx.fillRect(w*.12,h*.78,w*.76*t,3);
-        ctx.font="18px Arial";ctx.fillStyle="#d9def5";ctx.fillText("Created locally in your browser",w/2,h*.85);
-        if(t<1)requestAnimationFrame(frame);else recorder.stop();
-      }
-      requestAnimationFrame(frame);
-      statusEl.textContent="Rendering video in your browser…";
-      await finished;
-      stream.getTracks().forEach(track=>track.stop());
-      if(voiceAudio)voiceAudio.pause();if(voiceUrl)URL.revokeObjectURL(voiceUrl);
-      const blob=new Blob(chunks,{type:recorder.mimeType||"video/webm"});
-      if(!blob.size)throw new Error("The browser produced an empty video.");
-      const url=URL.createObjectURL(blob);
-      const video=document.createElement("video");video.controls=true;video.playsInline=true;video.src=url;video.style.width="100%";video.style.borderRadius="12px";
-      const download=document.createElement("a");download.href=url;download.download="solangi-video-"+Date.now()+".webm";download.textContent="Download video (.webm)";download.className="primary";download.style.display="inline-block";download.style.marginTop="12px";download.style.padding="10px 15px";
-      resultEl.append(video,download);
-      statusEl.textContent="Video ready"+(document.getElementById("voiceEnabled").checked?" with AI voice audio":"")+" . Download it, then upload it to your connected Google Drive.";
-    }catch(err){statusEl.textContent=err.message||"Local video rendering failed.";}
-    finally{generateBtn.disabled=false;generateBtn.textContent="Generate video ✦";}
+      const r=await fetch(base+"/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(d.error||"Magic Hour request failed.");
+      if(!d.video_id&&!d.project_id)throw new Error("Magic Hour did not return a project ID.");
+      const id=d.video_id||d.project_id;
+      statusEl.textContent="Magic Hour accepted the job. Project ID: "+id+(d.credits_charged!==null&&d.credits_charged!==undefined?" · Estimated credits: "+d.credits_charged:"");
+      resultEl.innerHTML="<div><div class='icon'>◌</div><b>Real AI video is rendering</b><span>Keep this page open while Magic Hour processes your project.</span></div>";
+      await pollProject(id);
+    }catch(err){
+      statusEl.textContent=safeText(err.message||"Magic Hour generation failed.");
+      resultEl.innerHTML="<div><div class='icon'>⚠</div><b>Generation could not finish</b><span>"+safeText(err.message||"Please try again.")+"</span></div>";
+    }finally{generateBtn.disabled=false;generateBtn.textContent="Generate video ✦";}
   });
-})();
-</script>
+})();</script>
 
 </body></html>
