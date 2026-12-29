@@ -216,7 +216,7 @@ form.addEventListener("submit",async e=>{
 });
 </script>
 <script>
-// Orior AI video generation (server-side ORIOR_API_KEY; real text/image-to-video).
+// Zhipu AI CogVideoX-Flash video generation (server-side ZHIPU_API_KEY).
 (() => {
   const form=document.getElementById("form");
   const promptEl=document.getElementById("prompt");
@@ -235,7 +235,7 @@ form.addEventListener("submit",async e=>{
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   function safeText(value){return String(value||"").replace(/[<>]/g,"");}
   function showVideo(url,credits){
-    if(!/^https?:\/\//i.test(url))throw new Error("Orior returned an invalid video URL.");
+    if(!/^https?:\/\//i.test(url))throw new Error("Zhipu returned an invalid video URL.");
     const video=document.createElement("video");video.controls=true;video.playsInline=true;video.src=url;video.style.width="100%";video.style.borderRadius="12px";
     const download=document.createElement("a");download.href=url;download.target="_blank";download.rel="noopener";download.textContent="Open / Download generated MP4";download.className="primary";download.style.display="inline-block";download.style.marginTop="12px";download.style.padding="10px 15px";
     const wrap=document.createElement("div");wrap.append(video,download);
@@ -272,17 +272,17 @@ form.addEventListener("submit",async e=>{
   async function pollProject(id){
     for(let i=0;i<120;i++){
       await wait(5000);
-      statusEl.textContent="Orior is rendering your video… ("+(i+1)+"/120)";
+      statusEl.textContent="Zhipu is rendering your video… ("+(i+1)+"/120)";
       const r=await fetch(base+"/api/status?video_id="+encodeURIComponent(id),{cache:"no-store"});
       const d=await r.json().catch(()=>({}));
-      if(!r.ok)throw new Error(d.error||"Could not check Magic Hour project status.");
+      if(!r.ok)throw new Error(d.error||"Could not check Zhipu generation status.");
       const state=String(d.status||"processing").toLowerCase();
       const url=d.videoUrl||d.video_url||d.downloads?.find(x=>x?.url)?.url;
       if(url){showVideo(url,d.credits_charged);statusEl.textContent="AI video completed successfully.";return;}
-      if(["error","failed","canceled","cancelled"].includes(state))throw new Error(d.error||"Orior generation failed. Check the Orior generation status and error details.");
-      if(state==="complete"||state==="completed")throw new Error("Orior reports completion but did not return a video URL. Check your Orior generation library.");
+      if(["error","failed","canceled","cancelled"].includes(state))throw new Error(d.error||"Zhipu video generation failed. Check the API error details.");
+      if(state==="complete"||state==="completed")throw new Error("Zhipu reports completion but did not return a video URL.");
     }
-    throw new Error("Video is still processing. Orior generation ID is "+id+". Check it later in Magic Hour My Library.");
+    throw new Error("Video is still processing. Zhipu generation ID is "+id+". Check it later in Magic Hour My Library.");
   }
   form.addEventListener("submit",async e=>{
     e.preventDefault();
@@ -300,13 +300,13 @@ form.addEventListener("submit",async e=>{
       mode:imageData?"image":"text",
       image:imageData||""
     };
-    generateBtn.disabled=true;generateBtn.textContent="Sending to Orior…";
+    generateBtn.disabled=true;generateBtn.textContent="Sending to Zhipu AI…";
     resultEl.replaceChildren();
-    statusEl.textContent=imageData?"Sending your starting image securely to Orior…":"Submitting your prompt to Orior…";
+    statusEl.textContent=imageData?"Sending your starting image securely to Zhipu AI…":"Submitting your prompt to Zhipu AI…";
     try{
       const r=await fetch(base+"/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
       const d=await r.json().catch(()=>({}));
-      if(!r.ok)throw new Error(d.error||"Cloudflare AI video request failed.");
+      if(!r.ok)throw new Error(d.error||"Zhipu AI video request failed.");
       if(d.videoUrl||d.video_url||d.url){
         showVideo(d.videoUrl||d.video_url||d.url,d.credits_charged);
         const drive=d.drive;
@@ -318,10 +318,10 @@ form.addEventListener("submit",async e=>{
         statusEl.textContent="Video request accepted. Generation ID: "+id;
         resultEl.innerHTML="<div><div class='icon'>◌</div><b>AI video is rendering</b><span>Keep this page open while the provider processes your project.</span></div>";
         await pollProject(id);
-      }else throw new Error("Cloudflare AI did not return a video URL or generation ID.");
+      }else throw new Error("Zhipu AI did not return a video URL or generation ID.");
       if(document.getElementById("voiceEnabled").checked){const narration=document.getElementById("voiceText").value.trim()||prompt;await createNarration(narration);}
     }catch(err){
-      statusEl.textContent=safeText(err.message||"Orior generation failed.");
+      statusEl.textContent=safeText(err.message||"Zhipu video generation failed.");
       resultEl.innerHTML="<div><div class='icon'>⚠</div><b>Generation could not finish</b><span>"+safeText(err.message||"Please try again.")+"</span></div>";
     }finally{generateBtn.disabled=false;generateBtn.textContent="Generate video ✦";}
   });
