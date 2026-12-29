@@ -144,8 +144,9 @@ async function uploadVideoToDrive(videoUrl,env){
 
 
 async function oriorApi(env,path,method="GET",body,idempotencyKey){
-  if(!(env.ORIAN_API_KEY||env.ORIOR_API_KEY))throw new Error("Orian/Orior API key missing. Add the ORIAN_API_KEY secret to the solangi-ai-video-generator Worker.");
-  const headers={Authorization:"Bearer "+(env.ORIAN_API_KEY||env.ORIOR_API_KEY)};
+  const apiKey=String(env.ORIAN_API_KEY||env.ORIOR_API_KEY||"").trim();
+  if(!apiKey)throw new Error("Orian/Orior API key missing. Add the ORIAN_API_KEY secret to the solangi-ai-video-generator Worker.");
+  const headers={Authorization:"Bearer "+apiKey};
   if(body)headers["content-type"]="application/json";
   if(idempotencyKey)headers["Idempotency-Key"]=idempotencyKey;
   const response=await fetch("https://www.oriorai.com/api/v1"+path,{method,headers,...(body?{body:JSON.stringify(body)}:{})});
@@ -157,6 +158,23 @@ async function oriorApi(env,path,method="GET",body,idempotencyKey){
   }
   return data;
 }
+async function oriorKeyCheck(env){
+  const apiKey=String(env.ORIAN_API_KEY||env.ORIOR_API_KEY||"").trim();
+  if(!apiKey)return json({ok:false,provider:"Orior",code:"API_KEY_MISSING",error:"ORIAN_API_KEY secret is missing from the production Worker."},503);
+  try{
+    const response=await fetch("https://www.oriorai.com/api/v1/account",{headers:{Authorization:"Bearer "+apiKey}});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok){
+      const code=data.error?.code||data.code||"ORIOR_API_ERROR";
+      const message=data.error?.message||data.message||("Orior account check failed (HTTP "+response.status+").");
+      return json({ok:false,provider:"Orior",httpStatus:response.status,code,error:message,tip:response.status===401?"The key is invalid, revoked, copied incorrectly, or belongs to a different Orior account. Create a new API key in Orior Dashboard → Developers and replace the Cloudflare ORIAN_API_KEY secret.": "Check the Orior account and API key permissions."},response.status===401?401:502);
+    }
+    return json({ok:true,provider:"Orior",message:"API key accepted. Orior account authentication is working."});
+  }catch(error){
+    return json({ok:false,provider:"Orior",code:"NETWORK_ERROR",error:error?.message||"Could not reach Orior."},502);
+  }
+}
+
 async function oriorGenerate(request,env){
   let input;try{input=await request.json();}catch{return json({error:"Request body must be valid JSON."},400);}
   const prompt=String(input.prompt||"").trim();
@@ -273,6 +291,7 @@ export default {async fetch(request,env){
   if(url.pathname==="/api/assist"&&request.method==="POST")return assistPrompt(request,env);
   if(url.pathname==="/api/voice"&&request.method==="POST")return magicHourVoice(request,env);
   if(url.pathname==="/api/voice/status"&&request.method==="GET")return magicHourVoiceStatus(request,env);
+  if(url.pathname==="/api/orior/check"&&request.method==="GET")return oriorKeyCheck(env);
   if(url.pathname==="/api/generate"&&request.method==="POST")return oriorGenerate(request,env);
   if(url.pathname==="/api/status"&&request.method==="GET")return oriorStatus(request,env);
   
