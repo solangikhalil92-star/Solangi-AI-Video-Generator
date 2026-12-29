@@ -144,8 +144,8 @@ async function uploadVideoToDrive(videoUrl,env){
 
 
 async function oriorApi(env,path,method="GET",body,idempotencyKey){
-  if(!env.ORIOR_API_KEY)throw new Error("Orior API key missing. Add the ORIOR_API_KEY secret to the solangi-ai-video-generator Worker.");
-  const headers={Authorization:"Bearer "+env.ORIOR_API_KEY};
+  if(!(env.ORIAN_API_KEY||env.ORIOR_API_KEY))throw new Error("Orian/Orior API key missing. Add the ORIAN_API_KEY secret to the solangi-ai-video-generator Worker.");
+  const headers={Authorization:"Bearer "+(env.ORIAN_API_KEY||env.ORIOR_API_KEY)};
   if(body)headers["content-type"]="application/json";
   if(idempotencyKey)headers["Idempotency-Key"]=idempotencyKey;
   const response=await fetch("https://www.oriorai.com/api/v1"+path,{method,headers,...(body?{body:JSON.stringify(body)}:{})});
