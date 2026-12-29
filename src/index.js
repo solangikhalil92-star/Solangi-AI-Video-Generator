@@ -143,62 +143,69 @@ async function uploadVideoToDrive(videoUrl,env){
 }
 
 
-async function magicHourApi(env,path,method="GET",body){
-  if(!env.MAGIC_HOUR_API_KEY)throw new Error("Magic Hour API key is not configured on the Worker.");
-  const response=await fetch("https://api.magichour.ai"+path,{method,headers:{
-    Authorization:"Bearer "+env.MAGIC_HOUR_API_KEY,
-    ...(body?{"content-type":"application/json"}:{})
-  },...(body?{body:JSON.stringify(body)}:{})});
+async function oriorApi(env,path,method="GET",body,idempotencyKey){
+  if(!env.ORIOR_API_KEY)throw new Error("Orior API key missing. Add the ORIOR_API_KEY secret to the solangi-ai-video-generator Worker.");
+  const headers={Authorization:"Bearer "+env.ORIOR_API_KEY};
+  if(body)headers["content-type"]="application/json";
+  if(idempotencyKey)headers["Idempotency-Key"]=idempotencyKey;
+  const response=await fetch("https://www.oriorai.com/api/v1"+path,{method,headers,...(body?{body:JSON.stringify(body)}:{})});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.message||data.error?.message||data.error||("Magic Hour API returned HTTP "+response.status));
+  if(!response.ok){
+    const detail=data.error?.message||data.error||data.message||("Orior API HTTP "+response.status);
+    const code=data.error?.code||data.code||"ORIOR_API_ERROR";
+    throw new Error(code+": "+detail);
+  }
   return data;
 }
-async function magicHourGenerate(request,env){
+async function oriorGenerate(request,env){
   let input;try{input=await request.json();}catch{return json({error:"Request body must be valid JSON."},400);}
   const prompt=String(input.prompt||"").trim();
   if(!prompt)return json({error:"Please enter a video prompt."},400);
-  if(prompt.length>3000)return json({error:"Prompt must be 3000 characters or fewer."},400);
+  if(prompt.length>5000)return json({error:"Prompt must be 5000 characters or fewer for Orior Seedance 2.5."},400);
   const mode=input.mode==="image"?"image":"text";
-  const seconds=numberInRange(input.duration,5,1,30);
-  const ratio=["16:9","9:16","1:1"].includes(input.aspectRatio)?input.aspectRatio:"16:9";
-  const style=[input.style?"Visual style: "+String(input.style).slice(0,100)+".":"",input.cameraMotion&&input.cameraMotion!=="Auto"?"Camera movement: "+String(input.cameraMotion).slice(0,100)+".":""].filter(Boolean).join(" ");
+  const ratio=["16:9","9:16","1:1","4:3","3:4","21:9","adaptive"].includes(input.aspectRatio)?input.aspectRatio:"16:9";
+  const requested=numberInRange(input.duration,8,1,30);
+  const duration=String([4,8,12].reduce((best,n)=>Math.abs(n-requested)<Math.abs(best-requested)?n:best,4));
+  const quality=String(input.quality||"Standard");
+  const resolution=quality==="Ultra"?"1080p":quality==="High"?"720p":"480p";
   const audio=String(input.audio||"Auto")!=="No audio";
-  let imagePath="";
+  const style=input.style&&input.style!=="Cinematic"?" Visual style: "+String(input.style).slice(0,100)+".":"";
+  const camera=input.cameraMotion&&input.cameraMotion!=="Auto"?" Camera movement: "+String(input.cameraMotion).slice(0,100)+".":"";
+  const fullPrompt=[prompt,style,camera].filter(Boolean).join(" ");
+  const payload={model:"seedance-2.5",prompt:fullPrompt,duration,resolution,aspect_ratio:ratio,audio};
   if(mode==="image"){
-    const dataUrl=String(input.image||"");
-    const match=dataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
-    if(!match)return json({error:"Please upload a valid PNG, JPG or WebP image."},400);
-    if(match[2].length>20*1024*1024)return json({error:"Image is too large. Please use an image under 15 MB."},413);
-    const mime=match[1],ext=mime==="image/png"?"png":mime==="image/webp"?"webp":"jpg";
-    let bytes;try{bytes=Uint8Array.from(atob(match[2]),c=>c.charCodeAt(0));}catch{return json({error:"The uploaded image data is invalid."},400);}
-    const upload=await magicHourApi(env,"/v1/files/upload-urls","POST",{items:[{type:"image",extension:ext}]});
-    const item=upload.items?.[0];
-    if(!item?.upload_url||!item?.file_path)throw new Error("Magic Hour did not return an image upload URL.");
-    const put=await fetch(item.upload_url,{method:"PUT",headers:{"content-type":mime},body:bytes});
-    if(!put.ok)throw new Error("Magic Hour image upload failed (HTTP "+put.status+").");
-    imagePath=item.file_path;
+    const image=String(input.image||"").trim();
+    if(!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image))
+      return json({error:"Please upload a valid PNG, JPG or WebP starting image."},400);
+    if(image.length>20*1024*1024)return json({error:"Image is too large. Please upload an image under 15 MB."},413);
+    payload.start_frame=image;
   }
-  const promptFull=[prompt,style].filter(Boolean).join(" ");
-  const payload={name:"Solangi AI Video Generator",model:"ltx-2.5",resolution:"480p",end_seconds:seconds,aspect_ratio:ratio,audio,style:{prompt:promptFull}};
-  if(mode==="image")payload.assets={image_file_path:imagePath};
-  const endpoint=mode==="image"?"/v1/image-to-video":"/v1/text-to-video";
   try{
-    const created=await magicHourApi(env,endpoint,"POST",payload);
-    return json({status:created.status||"queued",video_id:created.id,project_id:created.id,credits_charged:created.credits_charged??null,provider:"Magic Hour",mode},202);
-  }catch(error){return json({error:error.message||"Magic Hour generation failed.",provider:"Magic Hour"},502);}
+    // Quote first: report the provider's actual credit price before creating a billable job.
+    const quote=await oriorApi(env,"/quote","POST",{type:"video",...payload});
+    const estimatedCredits=quote.credits??quote.total_credits??quote.price??null;
+    const created=await oriorApi(env,"/videos","POST",payload,crypto.randomUUID());
+    const id=created.id||created.generation?.id;
+    if(!id)return json({error:"Orior accepted the request but returned no generation ID.",provider:"Orior",details:created},502);
+    return json({status:created.status||"queued",video_id:String(id),project_id:String(id),credits_charged:created.credits??estimatedCredits,estimated_credits:estimatedCredits,provider:"Orior",model:payload.model,mode,duration,resolution},202);
+  }catch(error){
+    const message=error?.message||"Orior video generation failed.";
+    const insufficient=/INSUFFICIENT_CREDITS|insufficient credits/i.test(message);
+    return json({error:message,provider:"Orior",code:insufficient?"INSUFFICIENT_CREDITS":"ORIOR_ERROR",tip:insufficient?"Add credits to your Orior account or lower the model, resolution, or duration.":"Check the Orior API key, selected model settings, and Orior API dashboard."},insufficient?402:502);
+  }
 }
-async function magicHourStatus(request,env){
+async function oriorStatus(request,env){
   const url=new URL(request.url);
   const id=String(url.searchParams.get("video_id")||url.searchParams.get("project_id")||"").trim();
-  if(!id||id.length>200)return json({error:"A valid video project ID is required."},400);
+  if(!id||id.length>200)return json({error:"A valid Orior generation ID is required."},400);
   try{
-    const data=await magicHourApi(env,"/v1/video-projects/"+encodeURIComponent(id));
-    const status=String(data.status||"processing").toLowerCase();
-    const downloads=Array.isArray(data.downloads)?data.downloads:[];
-    const first=downloads.find(x=>x?.url)||downloads.find(x=>x?.file_url);
-    const videoUrl=first?.url||first?.file_url||data.video_url||null;
-    return json({status,videoUrl,video_url:videoUrl,downloads,project_id:id,error:data.error?.message||data.error||null,credits_charged:data.credits_charged??null});
-  }catch(error){return json({error:error.message||"Could not retrieve Magic Hour project status."},502);}
+    const data=await oriorApi(env,"/generations/"+encodeURIComponent(id));
+    const state=String(data.status||"processing").toLowerCase();
+    const result=data.result||{};
+    const videoUrl=result.url||result.video_url||result.video||data.video_url||data.url||null;
+    const error=data.error?.message||data.error?.detail||data.error||null;
+    return json({status:state,videoUrl,video_url:videoUrl,url:videoUrl,project_id:id,credits_charged:data.credits??null,refunded_credits:data.refunded_credits??0,error,provider:"Orior",model:data.model||null});
+  }catch(error){return json({error:error.message||"Could not retrieve Orior generation status.",provider:"Orior"},502);}
 }
 
 async function magicHourVoice(request,env){
@@ -240,8 +247,8 @@ export default {async fetch(request,env){
   if(url.pathname==="/api/assist"&&request.method==="POST")return assistPrompt(request,env);
   if(url.pathname==="/api/voice"&&request.method==="POST")return magicHourVoice(request,env);
   if(url.pathname==="/api/voice/status"&&request.method==="GET")return magicHourVoiceStatus(request,env);
-  if(url.pathname==="/api/generate"&&request.method==="POST")return magicHourGenerate(request,env);
-  if(url.pathname==="/api/status"&&request.method==="GET")return magicHourStatus(request,env);
+  if(url.pathname==="/api/generate"&&request.method==="POST")return oriorGenerate(request,env);
+  if(url.pathname==="/api/status"&&request.method==="GET")return oriorStatus(request,env);
   
   if(url.pathname.startsWith("/api/"))return json({error:"API route not found."},404);
   return env.ASSETS.fetch(request);
