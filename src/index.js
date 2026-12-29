@@ -260,11 +260,15 @@ async function zhipuApi(env,path,method="GET",body){
     headers:{Authorization:"Bearer "+apiKey,...(body?{"content-type":"application/json"}:{})},
     ...(body?{body:JSON.stringify(body)}:{})
   });
-  const data=await response.json().catch(()=>({}));
+  const raw=await response.text();
+  let data={};
+  try{data=raw?JSON.parse(raw):{};}catch{data={raw_response:raw.slice(0,2000)};}
   if(!response.ok){
-    const message=data.error?.message||data.message||data.msg||("Zhipu API HTTP "+response.status);
-    const code=data.error?.code||data.code||"ZHIPU_API_ERROR";
-    throw new Error(code+": "+message);
+    const errorObject=data.error&&typeof data.error==="object"?data.error:{};
+    const message=errorObject.message||data.message||data.msg||(typeof data.error==="string"?data.error:null)||data.raw_response||("Zhipu API HTTP "+response.status);
+    const code=errorObject.code||data.code||"ZHIPU_API_ERROR";
+    const details=data.details?JSON.stringify(data.details):"";
+    throw new Error(code+": "+message+(details?" | details: "+details:"")+" | HTTP "+response.status);
   }
   return data;
 }
