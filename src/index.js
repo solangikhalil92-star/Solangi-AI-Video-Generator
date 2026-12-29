@@ -293,9 +293,8 @@ async function zhipuGenerate(request,env){
   const fullPrompt=[prompt,style,camera].filter(Boolean).join(" ").trim();
   if(fullPrompt.length>512)return json({error:"This free video model supports prompts up to 512 characters. Shorten your prompt or remove some style/camera details."},400);
   const ratio=["16:9","9:16","1:1","4:3","3:4"].includes(input.aspectRatio)?input.aspectRatio:"16:9";
-  const requested=numberInRange(input.duration,5,5,10);
-  const duration=requested<=7?5:10;
-  const payload={model:"cogvideox-flash",prompt:fullPrompt,size:zhipuSize(ratio,String(input.quality||"Standard")),fps:30,duration,async:true};
+  // CogVideoX-Flash does not accept a duration parameter; omit it to avoid HTTP 400 validation errors.
+  const payload={model:"cogvideox-flash",prompt:fullPrompt,size:zhipuSize(ratio,String(input.quality||"Standard")),fps:30,async:true};
   if(mode==="image")payload.image_url=image;
   try{
     const created=await zhipuApi(env,"/videos/generations","POST",payload);
@@ -310,7 +309,7 @@ async function zhipuGenerate(request,env){
     }
     if(!id)return json({error:"Zhipu accepted the request but returned no task ID.",provider:"Zhipu AI",details:created},502);
     const state=String(created.task_status||created.status||"PROCESSING").toLowerCase();
-    return json({status:state,video_id:String(id),project_id:String(id),provider:"Zhipu AI",model:"cogvideox-flash",duration,size:payload.size},202);
+    return json({status:state,video_id:String(id),project_id:String(id),provider:"Zhipu AI",model:"cogvideox-flash",size:payload.size},202);
   }catch(error){
     const message=error?.message||"Zhipu video generation failed.";
     const unauthorized=/unauthorized|invalid api key|token|401/i.test(message);
