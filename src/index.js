@@ -292,7 +292,7 @@ export default {async fetch(request,env){
   if(url.pathname==="/api/voice"&&request.method==="POST")return magicHourVoice(request,env);
   if(url.pathname==="/api/voice/status"&&request.method==="GET")return magicHourVoiceStatus(request,env);
   if(url.pathname==="/api/orior/check"&&request.method==="GET")return oriorKeyCheck(env);
-  if(url.pathname==="/api/generate"&&request.method==="POST")return oriorGenerate(request,env);
+  if(url.pathname==="/api/generate"&&request.method==="POST")return generate(request,env);
   if(url.pathname==="/api/status"&&request.method==="GET")return oriorStatus(request,env);
   
   if(url.pathname.startsWith("/api/"))return json({error:"API route not found."},404);
