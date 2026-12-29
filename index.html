@@ -306,12 +306,19 @@ form.addEventListener("submit",async e=>{
     try{
       const r=await fetch(base+"/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
       const d=await r.json().catch(()=>({}));
-      if(!r.ok)throw new Error(d.error||"Orior video request failed.");
-      if(!d.video_id&&!d.project_id)throw new Error("Orior did not return a generation ID.");
-      const id=d.video_id||d.project_id;
-      statusEl.textContent="Orior accepted the job. Generation ID: "+id+(d.credits_charged!==null&&d.credits_charged!==undefined?" · Estimated credits: "+d.credits_charged:"");
-      resultEl.innerHTML="<div><div class='icon'>◌</div><b>Orior AI video is rendering</b><span>Keep this page open while Magic Hour processes your project.</span></div>";
-      await pollProject(id);
+      if(!r.ok)throw new Error(d.error||"Cloudflare AI video request failed.");
+      if(d.videoUrl||d.video_url||d.url){
+        showVideo(d.videoUrl||d.video_url||d.url,d.credits_charged);
+        const drive=d.drive;
+        if(drive?.saved)statusEl.textContent="AI video is ready and saved to Google Drive.";
+        else if(drive?.reason)statusEl.textContent="AI video is ready. Google Drive save: "+safeText(drive.reason);
+        else statusEl.textContent="AI video generated successfully.";
+      }else if(d.video_id||d.project_id){
+        const id=d.video_id||d.project_id;
+        statusEl.textContent="Video request accepted. Generation ID: "+id;
+        resultEl.innerHTML="<div><div class='icon'>◌</div><b>AI video is rendering</b><span>Keep this page open while the provider processes your project.</span></div>";
+        await pollProject(id);
+      }else throw new Error("Cloudflare AI did not return a video URL or generation ID.");
       if(document.getElementById("voiceEnabled").checked){const narration=document.getElementById("voiceText").value.trim()||prompt;await createNarration(narration);}
     }catch(err){
       statusEl.textContent=safeText(err.message||"Orior generation failed.");
