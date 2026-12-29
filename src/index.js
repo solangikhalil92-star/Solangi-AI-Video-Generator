@@ -252,6 +252,101 @@ async function oriorStatus(request,env){
   }catch(error){return json({error:error.message||"Could not retrieve Orior generation status.",provider:"Orior"},502);}
 }
 
+async function zhipuApi(env,path,method="GET",body){
+  const apiKey=String(env.ZHIPU_API_KEY||env.BIGMODEL_API_KEY||"").trim();
+  if(!apiKey)throw new Error("Zhipu API key missing. Add ZHIPU_API_KEY to the Cloudflare Worker secrets.");
+  const response=await fetch("https://open.bigmodel.cn/api/paas/v4"+path,{
+    method,
+    headers:{Authorization:"Bearer "+apiKey,...(body?{"content-type":"application/json"}:{})},
+    ...(body?{body:JSON.stringify(body)}:{})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){
+    const message=data.error?.message||data.message||data.msg||("Zhipu API HTTP "+response.status);
+    const code=data.error?.code||data.code||"ZHIPU_API_ERROR";
+    throw new Error(code+": "+message);
+  }
+  return data;
+}
+function zhipuSize(ratio,quality){
+  const sizes={
+    "16:9":quality==="Ultra"?"1920x1080":"1280x720",
+    "9:16":quality==="Ultra"?"1080x1920":"720x1280",
+    "1:1":"1024x1024",
+    "4:3":"1280x960",
+    "3:4":"960x1280"
+  };
+  return sizes[ratio]||sizes["16:9"];
+}
+async function zhipuGenerate(request,env){
+  let input;try{input=await request.json();}catch{return json({error:"Request body must be valid JSON."},400);}
+  const prompt=String(input.prompt||"").trim();
+  if(!prompt)return json({error:"Please enter a video prompt."},400);
+  const mode=input.mode==="image"?"image":"text";
+  const image=String(input.image||"").trim();
+  if(mode==="image"&&!/^data:image\\/(?:png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(image))
+    return json({error:"Please upload a valid PNG, JPG or WebP starting image."},400);
+  if(mode==="image"&&image.length>7*1024*1024)
+    return json({error:"Starting image must be 5 MB or smaller for CogVideoX-Flash."},413);
+  const style=input.style&&input.style!=="Cinematic"?" Visual style: "+String(input.style).slice(0,80)+".":"";
+  const camera=input.cameraMotion&&input.cameraMotion!=="Auto"?" Camera movement: "+String(input.cameraMotion).slice(0,80)+".":"";
+  const fullPrompt=[prompt,style,camera].filter(Boolean).join(" ").trim();
+  if(fullPrompt.length>512)return json({error:"This free video model supports prompts up to 512 characters. Shorten your prompt or remove some style/camera details."},400);
+  const ratio=["16:9","9:16","1:1","4:3","3:4"].includes(input.aspectRatio)?input.aspectRatio:"16:9";
+  const requested=numberInRange(input.duration,5,5,10);
+  const duration=requested<=7?5:10;
+  const payload={model:"cogvideox-flash",prompt:fullPrompt,size:zhipuSize(ratio,String(input.quality||"Standard")),fps:30,duration,async:true};
+  if(mode==="image")payload.image_url=image;
+  try{
+    const created=await zhipuApi(env,"/videos/generations","POST",payload);
+    const id=created.id||created.task_id;
+    const direct=created.video_result?.url||(Array.isArray(created.video_result)?created.video_result[0]?.url:null)||created.video_url||created.url;
+    if(direct){
+      let drive={saved:false,reason:"Google Drive is not connected."};
+      if(env.DRIVE_TOKENS&&env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET&&await env.DRIVE_TOKENS.get("google_refresh_token")){
+        try{drive=await saveZhipuVideoToDriveOnce(String(id||crypto.randomUUID()),direct,env);}catch(e){drive={saved:false,reason:e?.message||"Google Drive upload failed."};}
+      }
+      return json({status:"completed",videoUrl:direct,provider:"Zhipu AI",model:"cogvideox-flash",drive,message:"Video generated."});
+    }
+    if(!id)return json({error:"Zhipu accepted the request but returned no task ID.",provider:"Zhipu AI",details:created},502);
+    const state=String(created.task_status||created.status||"PROCESSING").toLowerCase();
+    return json({status:state,video_id:String(id),project_id:String(id),provider:"Zhipu AI",model:"cogvideox-flash",duration,size:payload.size},202);
+  }catch(error){
+    const message=error?.message||"Zhipu video generation failed.";
+    const unauthorized=/unauthorized|invalid api key|token|401/i.test(message);
+    return json({error:message,provider:"Zhipu AI",code:unauthorized?"INVALID_API_KEY":"ZHIPU_VIDEO_ERROR",tip:unauthorized?"Check that ZHIPU_API_KEY is a valid key from the Zhipu Open Platform (open.bigmodel.cn), not a key from another provider.":"Check your Zhipu API account, CogVideoX-Flash availability and request limits."},unauthorized?401:502);
+  }
+}
+async function saveZhipuVideoToDriveOnce(videoId,videoUrl,env){
+  if(!env.DRIVE_TOKENS||!env.GOOGLE_CLIENT_ID||!env.GOOGLE_CLIENT_SECRET)
+    return {saved:false,reason:"Google Drive configuration is incomplete; existing Drive settings were not changed."};
+  const key="zhipu_drive_saved:"+videoId;
+  const existing=await env.DRIVE_TOKENS.get(key);
+  if(existing){try{return JSON.parse(existing);}catch{return {saved:false,pending:true,reason:"Google Drive upload is already being processed."};}}
+  await env.DRIVE_TOKENS.put(key,JSON.stringify({saved:false,pending:true}),{expirationTtl:900});
+  try{
+    const result=await uploadVideoToDrive(videoUrl,env);
+    if(result.saved){await env.DRIVE_TOKENS.put(key,JSON.stringify(result));return result;}
+    await env.DRIVE_TOKENS.delete(key);return result;
+  }catch(error){await env.DRIVE_TOKENS.delete(key);return {saved:false,reason:error?.message||"Google Drive upload failed."};}
+}
+async function zhipuStatus(request,env){
+  const url=new URL(request.url);
+  const id=String(url.searchParams.get("video_id")||url.searchParams.get("project_id")||"").trim();
+  if(!id||id.length>200)return json({error:"A valid Zhipu generation ID is required."},400);
+  try{
+    const data=await zhipuApi(env,"/async-result/"+encodeURIComponent(id));
+    const rawState=String(data.task_status||data.status||"PROCESSING").toUpperCase();
+    const state=rawState==="SUCCESS"||rawState==="SUCCEEDED"||rawState==="SUCCEED"?"completed":rawState==="FAIL"||rawState==="FAILED"?"failed":"processing";
+    const result=data.video_result;
+    const videoUrl=(Array.isArray(result)?result[0]?.url:result?.url)||data.video_url||data.url||data.result?.video||null;
+    const error=data.error?.message||data.error?.detail||data.message||null;
+    let drive=null;
+    if(videoUrl&&state==="completed")drive=await saveZhipuVideoToDriveOnce(id,videoUrl,env);
+    return json({status:state,videoUrl,video_url:videoUrl,url:videoUrl,project_id:id,error,provider:"Zhipu AI",model:"cogvideox-flash",drive});
+  }catch(error){return json({error:error?.message||"Could not retrieve Zhipu video status.",provider:"Zhipu AI"},502);}
+}
+
 async function magicHourVoice(request,env){
   let input;try{input=await request.json();}catch{return json({error:"Invalid JSON."},400);}
   const text=String(input.text||"").trim();
@@ -292,8 +387,8 @@ export default {async fetch(request,env){
   if(url.pathname==="/api/voice"&&request.method==="POST")return magicHourVoice(request,env);
   if(url.pathname==="/api/voice/status"&&request.method==="GET")return magicHourVoiceStatus(request,env);
   if(url.pathname==="/api/orior/check"&&request.method==="GET")return oriorKeyCheck(env);
-  if(url.pathname==="/api/generate"&&request.method==="POST")return generate(request,env);
-  if(url.pathname==="/api/status"&&request.method==="GET")return oriorStatus(request,env);
+  if(url.pathname==="/api/generate"&&request.method==="POST")return zhipuGenerate(request,env);
+  if(url.pathname==="/api/status"&&request.method==="GET")return zhipuStatus(request,env);
   
   if(url.pathname.startsWith("/api/"))return json({error:"API route not found."},404);
   return env.ASSETS.fetch(request);
