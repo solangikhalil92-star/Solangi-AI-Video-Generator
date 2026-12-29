@@ -194,6 +194,28 @@ async function oriorGenerate(request,env){
     return json({error:message,provider:"Orior",code:insufficient?"INSUFFICIENT_CREDITS":"ORIOR_ERROR",tip:insufficient?"Add credits to your Orior account or lower the model, resolution, or duration.":"Check the Orior API key, selected model settings, and Orior API dashboard."},insufficient?402:502);
   }
 }
+async function saveOriorVideoToDriveOnce(videoId,videoUrl,env){
+  if(!env.DRIVE_TOKENS||!env.GOOGLE_CLIENT_ID||!env.GOOGLE_CLIENT_SECRET)
+    return {saved:false,reason:"Google Drive configuration is incomplete; existing Drive settings were not changed."};
+  const key="orior_drive_saved:"+videoId;
+  const existing=await env.DRIVE_TOKENS.get(key);
+  if(existing){
+    try{return JSON.parse(existing);}catch{return {saved:false,pending:true,reason:"Google Drive upload is already being processed."};}
+  }
+  await env.DRIVE_TOKENS.put(key,JSON.stringify({saved:false,pending:true}),{expirationTtl:900});
+  try{
+    const result=await uploadVideoToDrive(videoUrl,env);
+    if(result.saved){
+      await env.DRIVE_TOKENS.put(key,JSON.stringify(result));
+      return result;
+    }
+    await env.DRIVE_TOKENS.delete(key);
+    return result;
+  }catch(error){
+    await env.DRIVE_TOKENS.delete(key);
+    return {saved:false,reason:error?.message||"Google Drive upload failed."};
+  }
+}
 async function oriorStatus(request,env){
   const url=new URL(request.url);
   const id=String(url.searchParams.get("video_id")||url.searchParams.get("project_id")||"").trim();
@@ -204,7 +226,11 @@ async function oriorStatus(request,env){
     const result=data.result||{};
     const videoUrl=result.url||result.video_url||result.video||data.video_url||data.url||null;
     const error=data.error?.message||data.error?.detail||data.error||null;
-    return json({status:state,videoUrl,video_url:videoUrl,url:videoUrl,project_id:id,credits_charged:data.credits??null,refunded_credits:data.refunded_credits??0,error,provider:"Orior",model:data.model||null});
+    let drive=null;
+    if(videoUrl&&["completed","complete","succeeded","success"].includes(state)){
+      drive=await saveOriorVideoToDriveOnce(id,videoUrl,env);
+    }
+    return json({status:state,videoUrl,video_url:videoUrl,url:videoUrl,project_id:id,credits_charged:data.credits??null,refunded_credits:data.refunded_credits??0,error,provider:"Orior",model:data.model||null,drive});
   }catch(error){return json({error:error.message||"Could not retrieve Orior generation status.",provider:"Orior"},502);}
 }
 
