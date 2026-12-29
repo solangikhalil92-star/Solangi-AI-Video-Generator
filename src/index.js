@@ -284,7 +284,7 @@ async function zhipuGenerate(request,env){
   if(!prompt)return json({error:"Please enter a video prompt."},400);
   const mode=input.mode==="image"?"image":"text";
   const image=String(input.image||"").trim();
-  if(mode==="image"&&!/^data:image\\/(?:png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(image))
+  if(mode==="image"&&!/^data:image\/(?:png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(image))
     return json({error:"Please upload a valid PNG, JPG or WebP starting image."},400);
   if(mode==="image"&&image.length>7*1024*1024)
     return json({error:"Starting image must be 5 MB or smaller for CogVideoX-Flash."},413);
