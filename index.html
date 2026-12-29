@@ -174,7 +174,7 @@ async function checkStatus(videoId){
     if(!response.ok)throw Error(data.error||data.message||"Could not check video status.");
     const state=String(data.status||"processing").toLowerCase();
     const videoUrl=data.videoUrl||data.video_url||data.url;
-    if(videoUrl){showVideo(videoUrl);statusEl.textContent="Your video is ready.";return;}
+    if(videoUrl){showVideo(videoUrl);const drive=data.drive;if(drive?.saved){statusEl.textContent="Your video is ready and saved to Google Drive.";}else if(drive?.pending){statusEl.textContent="Your video is ready. Google Drive upload is still processing; keep this page open and check again shortly.";}else if(drive?.reason){statusEl.textContent="Your video is ready, but Google Drive save failed: "+String(drive.reason).replace(/[<>]/g,"");}else{statusEl.textContent="Your video is ready.";}return;}
     if(["failed","error","cancelled","canceled"].includes(state))throw Error(data.message||"Video generation failed. Please try another prompt.");
     if(["completed","complete","succeeded","success"].includes(state))throw Error(data.message||"Generation completed, but the service did not return a video URL.");
   }
